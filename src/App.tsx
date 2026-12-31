@@ -81,7 +81,6 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
   const [sec, setSec] = useState<Seccion>('inicio')
   const [tab, setTab] = useState(0)
   const [menu, setMenu] = useState(false)
-  const [usuario, setUsuario] = useState(false)
   const [cerrados, setCerrados] = useState<Record<string, boolean>>({})
   const [dialogo, setDialogo] = useState<Dialogo | null>(null)
   const [listo, setListo] = useState(0)
@@ -108,11 +107,11 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
   if (!datos?.perfil) return null
   const ir = (s: Seccion, t = 0) => {
     setLado(ORDEN.indexOf(s) < ORDEN.indexOf(sec) ? 'desde-izq' : s === sec ? '' : 'desde-der')
-    setSec(s); setTab(t); setMenu(false); setUsuario(false); setBarra(true); scroll.current = 0
+    setSec(s); setTab(t); setMenu(false); setBarra(true); scroll.current = 0
   }
   // Toda acción pide confirmación y avisa cuando queda hecha.
   const abrir = (d: Dialogo) => setDialogo({ ...d, confirmar: async (v) => { await d.confirmar(v); setListo(Date.now()) } })
-  const preguntar = (titulo: string, texto: string, accion: () => unknown) => { setMenu(false); setUsuario(false); abrir({ titulo, resumen: () => texto, confirmar: accion }) }
+  const preguntar = (titulo: string, texto: string, accion: () => unknown) => { setMenu(false); abrir({ titulo, resumen: () => texto, confirmar: accion }) }
   const cerrarSesion = () => preguntar('Cerrar sesión', '¿Quieres salir de tu perfil?', salir)
 
   const tocar = (e: React.TouchEvent) => {
@@ -148,6 +147,7 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
       {menu && <div className="cortina" onClick={() => setMenu(false)} />}
       <nav className={`lado ${menu ? 'abierto' : ''}`}>
         <b className="marca display"><img src="/icon.svg" alt="" width="30" height="30" />AP Wallet</b>
+        <div className="quien"><small className="mut">Tu perfil</small><b>{datos.perfil.nombre}</b></div>
         {GRUPOS.map(([nombre, items]) => (
           <div key={nombre} style={{ display: 'contents' }}>
             <button className="grupo" aria-expanded={!cerrados[nombre]} onClick={() => setCerrados({ ...cerrados, [nombre]: !cerrados[nombre] })}>
@@ -159,6 +159,7 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
           </div>
         ))}
         <span style={{ flex: 1 }} />
+        <button className="nav" onClick={() => ir('ajustes', 2)}><Icono n="ajustes" />Aprobar personas</button>
         <button className="nav" onClick={cerrarSesion}>Cerrar sesión</button>
       </nav>
 
@@ -167,15 +168,6 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
           <button className="sec solo-movil" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icono n="menu" /></button>
           <h1>{actual.titulo}</h1>
           <button className="sec" aria-label="Cambiar color" onClick={() => preguntar('Cambiar color', `¿Cambiar al color ${PALETAS.find((p) => p[0] === siguiente)![1]}?`, () => setPaleta(siguiente))}><span style={{ display: 'block', width: 18, height: 18, borderRadius: '50%', background: 'var(--pri)' }} /></button>
-          <button className="sec usuario" aria-expanded={usuario} onClick={() => setUsuario(!usuario)}>{datos.perfil.nombre.split('@')[0]} ▾</button>
-          {usuario && (
-            <div className="card menu-user">
-              <button className="nav" onClick={() => ir('ajustes', 2)}>Aprobar personas</button>
-              <button className="nav" onClick={() => ir('ajustes', 1)}>Cambiar mi nombre</button>
-              <button className="nav" onClick={() => ir('ajustes')}>Copia de seguridad</button>
-              <button className="nav" onClick={cerrarSesion}>Cambiar de perfil</button>
-            </div>
-          )}
         </header>
         <div className="tabs" role="tablist">
           {actual.tabs.length > 1 && actual.tabs.map((n, i) => (

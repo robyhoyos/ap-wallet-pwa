@@ -22,7 +22,7 @@ export default function Inicio({ datos, tab, abrir, ir }: PropsPantalla) {
     const emergencia = metas.find((m) => m.tipo === 'emergencia')
     const alertas = [
       ...proximos.filter((p) => dias(p.fecha) <= 5).map((p) => ({ t: p.nombre, s: cuando(p.fecha), v: pesos(p.monto) })),
-      ...(r.disponible < 0 ? [{ t: 'Gastaste más de lo que ingresó', s: nombreMes(mes), v: pesos(r.disponible) }] : []),
+      ...(r.ingresos && r.disponible < 0 ? [{ t: 'Gastaste más de lo que ingresó', s: nombreMes(mes), v: pesos(r.disponible) }] : []),
       ...(emergencia && porcentaje(emergencia.ahorrado, emergencia.objetivo) < 50 ? [{ t: 'Ahorro para imprevistos bajo', s: 'Menos de la mitad de la meta', v: `${porcentaje(emergencia.ahorrado, emergencia.objetivo)}%` }] : [])
     ]
     return (
@@ -45,15 +45,16 @@ export default function Inicio({ datos, tab, abrir, ir }: PropsPantalla) {
 
   return (
     <>
-      <Card titulo={`Te queda para ${nombreMes(mes).toLowerCase()}`} clase="hero ancho">
-        <div className="display grande">{pesos(r.disponible)}</div>
-        <span>Entró {pesos(r.ingresos)} · Salió {pesos(r.gastado)}</span>
+      <Card titulo={`${r.ingresos ? 'Te queda para' : 'Has gastado en'} ${nombreMes(mes).toLowerCase()}`} clase="hero ancho">
+        <div className="display grande">{pesos(r.ingresos ? r.disponible : r.gastado)}</div>
+        <span>{r.ingresos ? <>Entró {pesos(r.ingresos)} · Salió {pesos(r.gastado)}</> : 'Si anotas lo que te entra, te digo cuánto te queda.'}</span>
+        <button className="sec" onClick={() => ir('mov', 2)}>+ Anotar plata que me entró</button>
       </Card>
       {vacio && (
         <Card titulo="Empieza aquí" clase="ancho">
-          <span>Registra tu primer ingreso, o mira la app con datos ficticios.</span>
+          <span><b>No necesitas tener sueldo.</b> Si vives al día, anota lo que te entra cada vez que ganes algo. También puedes anotar solo tus gastos.</span>
           <div className="entre">
-            <button className="pri" onClick={() => ir('mov', 2)}>Anotar lo que gano</button>
+            <button className="pri" onClick={() => ir('mov', 0)}>Anotar un gasto</button>
             <button className="sec" onClick={() => abrir({ titulo: 'Datos de ejemplo', resumen: () => '¿Llenar este perfil con datos ficticios? Luego puedes borrarlos desde Ajustes.', confirmar: () => cargarEjemplo(datos.perfil.id!) })}>Ver con datos de ejemplo</button>
           </div>
         </Card>
