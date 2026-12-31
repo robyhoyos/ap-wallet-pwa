@@ -39,9 +39,15 @@ export async function pedirAcceso(nombre: string): Promise<Estado> {
 
 export async function entrarAdmin(email: string, password: string): Promise<string> {
   try {
-    return (await enviar('/auth/v1/token?grant_type=password', { email, password })).access_token
-  } catch {
-    throw new Error('Correo o contraseña incorrectos, o no hay internet.')
+    const token: string = (await enviar('/auth/v1/token?grant_type=password', { email, password })).access_token
+    await enviar('/rest/v1/rpc/apwallet_aprobarme', { p_dispositivo: dispositivo(), p_nombre: 'Administrador' }, token)
+    guardado('acceso', 'aprobado')
+    return token
+  } catch (e) {
+    const m = e instanceof Error ? e.message : ''
+    if (e instanceof TypeError) throw new Error('No hay internet. Conéctate e inténtalo otra vez.')
+    if (/invalid login/i.test(m)) throw new Error('El correo o la contraseña no coinciden con los de Ransound.')
+    throw new Error(m || 'No se pudo entrar.')
   }
 }
 export const listar = (token: string): Promise<Solicitud[]> => enviar('/rest/v1/rpc/apwallet_lista', {}, token)

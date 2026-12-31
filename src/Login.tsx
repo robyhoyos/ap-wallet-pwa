@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { crearPerfil, db, entrar } from './db'
+import { Admin } from './Acceso'
 
 export const PALETAS = [['noche', 'Noche violeta', '#8B7CFF'], ['nube', 'Nube índigo', '#4F46E5'], ['lima', 'Grafito lima', '#C6F24E']] as const
 
@@ -14,6 +15,7 @@ export default function Login({ paleta, dentro }: { paleta: string; dentro: (id:
   const [clave, setClave] = useState('')
   const [ver, setVer] = useState(false)
   const [error, setError] = useState('')
+  const [admin, setAdmin] = useState(false)
   const actual = modo ?? (hayPerfiles === 0 ? 'crear' : 'entrar')
   const crear = actual === 'crear'
 
@@ -26,6 +28,18 @@ export default function Login({ paleta, dentro }: { paleta: string; dentro: (id:
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo entrar.')
     }
+  }
+
+  if (admin) {
+    return (
+      <main className="espera">
+        <div className="card">
+          <img src="/icon.svg" alt="" width="64" height="64" />
+          <Admin />
+          <button className="sec" onClick={() => setAdmin(false)}>Volver al inicio</button>
+        </div>
+      </main>
+    )
   }
 
   return (
@@ -56,6 +70,7 @@ export default function Login({ paleta, dentro }: { paleta: string; dentro: (id:
         {error && <div className="error" role="alert">{error}</div>}
         <button className="login-entrar" type="submit">{crear ? 'Registrar y entrar' : 'Iniciar sesión'}</button>
         {crear && <small className="mut">Cada perfil guarda sus finanzas por separado en este dispositivo. Si olvidas la clave no se puede recuperar.</small>}
+        <button type="button" className="mut" onClick={() => setAdmin(true)}>Soy el dueño de la app</button>
       </form>
     </main>
   )

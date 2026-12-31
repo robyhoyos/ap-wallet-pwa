@@ -35,7 +35,7 @@ export function Puerta({ id, salir, children }: { id: number; salir: () => void;
             <button className="pri" onClick={revisar}>Revisar</button>
           </>
         )}
-        <button className="sec" onClick={() => setAdmin(!admin)}>{admin ? 'Volver' : 'Soy el administrador'}</button>
+        <button className="sec" onClick={() => setAdmin(!admin)}>{admin ? 'Volver' : 'Soy el dueño de la app'}</button>
         <button onClick={salir}>Cerrar sesión</button>
       </div>
     </main>
@@ -60,6 +60,8 @@ export function Admin({ alCambiar }: { alCambiar?: () => void }) {
       setLista(await listar(t))
       setToken(t)
       setPassword('')
+      setAviso('Este celular quedó aprobado ✓')
+      alCambiar?.()
     } catch (err) { fallo(err) }
   }
 
@@ -77,8 +79,8 @@ export function Admin({ alCambiar }: { alCambiar?: () => void }) {
   if (!token) {
     return (
       <form className="admin" onSubmit={entrar}>
-        <b>Entra con tu cuenta de administrador</b>
-        <span className="mut">Es el mismo correo y contraseña que usas en Ransound.</span>
+        <b>Solo para el dueño de la app</b>
+        <span className="mut">Escribe el correo y la contraseña de Ransound. No es la clave de tu perfil.</span>
         <input type="email" aria-label="Correo del administrador" placeholder="Correo" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <input type="password" aria-label="Contraseña del administrador" placeholder="Contraseña" required value={password} onChange={(e) => setPassword(e.target.value)} />
         {aviso && <div className="error" role="alert">{aviso}</div>}
