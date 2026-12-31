@@ -18,9 +18,9 @@ export default function Cita({ datos, tab, abrir }: PropsPantalla) {
 
   const fecha = (f: string) => `${f.slice(8)} de ${nombreMes(f.slice(0, 7))}`
   const formCita = (c?: TCita) => abrir({
-    titulo: c ? 'Editar cita' : 'Programar cita',
+    titulo: c ? 'Editar reunión' : 'Programar reunión',
     campos: [{ id: 'fecha', nombre: 'Fecha', tipo: 'fecha', valor: c?.fecha ?? hoy }, { id: 'lugar', nombre: 'Lugar', valor: c?.lugar ?? 'En casa' }, { id: 'tema', nombre: 'Tema', valor: c?.tema }],
-    resumen: (v) => `¿Guardar la cita del ${fecha(v.fecha)}?`,
+    resumen: (v) => `¿Guardar la reunión del ${fecha(v.fecha)}?`,
     confirmar: (v) => {
       const nueva = { perfil, fecha: v.fecha, lugar: v.lugar, tema: v.tema }
       return c ? db.citas.update(c.id!, nueva) : db.citas.add(nueva)
@@ -30,14 +30,14 @@ export default function Cita({ datos, tab, abrir }: PropsPantalla) {
   if (tab === 1) {
     const lista = [...citas].sort((a, b) => a.fecha.localeCompare(b.fecha))
     return (
-      <Card titulo="Citas" clase="ancho">
+      <Card titulo="Reuniones" clase="ancho">
         {lista.map((c) => (
           <Fila key={c.id} titulo={c.tema} detalle={`${fecha(c.fecha)} · ${c.lugar}${c.fecha < hoy ? ' · ya pasó' : ''}`}>
             <Acciones nombre={c.tema} editar={() => formCita(c)} borrar={() => borrar(c.tema, () => db.citas.delete(c.id!))} />
           </Fila>
         ))}
-        {!lista.length && <span className="mut">No hay citas programadas.</span>}
-        <button className="pri" onClick={() => formCita()}>+ Programar cita</button>
+        {!lista.length && <span className="mut">No hay reuniones programadas.</span>}
+        <button className="pri" onClick={() => formCita()}>+ Programar reunión</button>
       </Card>
     )
   }

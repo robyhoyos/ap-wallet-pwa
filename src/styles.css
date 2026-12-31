@@ -54,14 +54,29 @@ label { display: flex; flex-direction: column; gap: 6px }
 .entre { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap }
 .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden }
 .bar div { height: 8px; border-radius: 4px; background: var(--pri); transition: width .5s }
-.dona { width: 132px; height: 132px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center }
-.dona > div { width: 96px; height: 96px; border-radius: 50%; background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center }
 .columnas { display: flex; align-items: flex-end; gap: 10px; height: 132px }
 .columnas > div { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12px; color: var(--mut) }
 .columnas i { width: 100%; max-width: 34px; border-radius: 10px; background: var(--soft); min-height: 4px }
 .ayuda { align-self: flex-start; color: var(--mut); min-height: 32px; padding: 0 }
 .nota { background: var(--soft); color: var(--ink); border-radius: 12px; padding: 12px }
 .abajo { display: none }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0 }
+legend { padding: 0 0 8px; font-weight: 700 }
+.tarjetas { display: flex; flex-direction: column; gap: 8px }
+.opcion { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; text-align: left; display: flex; flex-direction: column; gap: 3px }
+.opcion span { color: var(--mut) }
+.opcion.sel { background: var(--soft); border-color: var(--pri) }
+.metas-op { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px }
+.metas-op button { background: var(--card); border: 1px solid var(--line); border-radius: 16px; min-height: 78px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700 }
+.metas-op button.sel { background: var(--soft); border-color: var(--pri) }
+.interruptor { flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px }
+.interruptor input { appearance: none; flex: none; width: 46px; height: 26px; padding: 3px; border-radius: 13px; background: var(--line); cursor: pointer }
+.interruptor input::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s }
+.interruptor input:checked { background: var(--pri) }
+.interruptor input:checked::before { transform: translateX(20px) }
+.paso { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45 }
+.paso i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--pri); color: var(--on); font-style: normal; font-weight: 700; display: flex; align-items: center; justify-content: center }
+.nota { line-height: 1.45 }
 .velo { position: fixed; inset: 0; z-index: 8; background: rgba(5,6,15,.6); display: flex; align-items: center; justify-content: center; padding: 20px }
 .velo .card { width: 100%; max-width: 360px; max-height: 100%; overflow-y: auto }
 .cortina { display: none }

@@ -9,13 +9,21 @@ const RUTAS = {
   cita: 'M4 5h16v15H4zM8 3v4M16 3v4M4 10h16',
   ajustes: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  casa: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',
+  carro: 'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2',
+  moto: 'M5 19a3 3 0 100-6 3 3 0 000 6zM19 19a3 3 0 100-6 3 3 0 000 6zM5 16l5-6h5l4 6M13 6h3l1 4',
+  lote: 'M4 20L7 5l13 2-3 13zM9 13h7',
+  estudio: 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5',
+  viaje: 'M10 4l2 6 8 2-8 2-2 6-1-7-6-1 6-1z',
+  emergencia: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v6M9 11h6',
+  otra: 'M12 5v14M5 12h14',
   editar: 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4',
   borrar: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13'
 }
 export type NombreIcono = keyof typeof RUTAS
 
-export const Icono = ({ n }: { n: NombreIcono }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+export const Icono = ({ n, t = 20 }: { n: NombreIcono; t?: number }) => (
+  <svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={RUTAS[n]} />
   </svg>
 )
@@ -64,11 +72,24 @@ export const Acciones = ({ nombre, editar, borrar }: { nombre: string; editar?: 
   </>
 )
 
+export function Tarjetas({ opciones, valor, elegir }: { opciones: [string, string, string?][]; valor: string; elegir: (v: string) => void }) {
+  return (
+    <div className="tarjetas">
+      {opciones.map(([id, titulo, texto]) => (
+        <button key={id} type="button" className={`opcion ${valor === id ? 'sel' : ''}`} aria-pressed={valor === id} onClick={() => elegir(id)}>
+          <b>{titulo}</b>
+          {texto && <span>{texto}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export interface Campo {
   id: string
   nombre: string
-  tipo?: 'texto' | 'monto' | 'numero' | 'fecha' | 'opciones'
-  opciones?: [string, string][]
+  tipo?: 'texto' | 'monto' | 'numero' | 'fecha' | 'opciones' | 'tarjetas'
+  opciones?: [string, string, string?][]
   valor?: string | number
   opcional?: boolean
 }
@@ -118,7 +139,12 @@ export function Modal({ d, cerrar }: { d: Dialogo; cerrar: () => void }) {
         <h2>{d.titulo}</h2>
         {paso === 1 ? (
           <>
-            {campos.map((c, i) => (
+            {campos.map((c, i) => c.tipo === 'tarjetas' ? (
+              <fieldset key={c.id}>
+                <legend>{c.nombre}</legend>
+                <Tarjetas opciones={c.opciones!} valor={v[c.id]} elegir={(x) => setV({ ...v, [c.id]: x })} />
+              </fieldset>
+            ) : (
               <label key={c.id}>
                 {c.nombre}
                 {c.tipo === 'opciones' ? (

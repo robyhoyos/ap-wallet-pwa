@@ -21,10 +21,10 @@ export interface PropsPantalla {
 
 const SECCIONES: Record<Seccion, { titulo: string; corto?: string; tabs: string[]; pantalla: (p: PropsPantalla) => React.ReactNode }> = {
   inicio: { titulo: 'Inicio', tabs: ['Resumen', 'Alertas'], pantalla: Inicio },
-  mov: { titulo: 'Movimientos', corto: 'Gastos', tabs: ['Gastos', 'Ingresos', 'Fijos que se repiten'], pantalla: Movimientos },
-  deudas: { titulo: 'Deudas', tabs: ['Mis deudas', 'Plan de pago', 'Endeudamiento'], pantalla: Deudas },
-  metas: { titulo: 'Metas', tabs: ['Vivienda', 'Emergencia', 'Simulador'], pantalla: Metas },
-  cita: { titulo: 'Cita familiar', tabs: ['Compromisos', 'Próxima cita'], pantalla: Cita },
+  mov: { titulo: 'Movimientos', corto: 'Gastos', tabs: ['Anotar gasto', 'Mis gastos', 'Ingresos', 'Cada mes'], pantalla: Movimientos },
+  deudas: { titulo: 'Deudas', tabs: ['Mis deudas', 'Cómo salir', '¿Debo mucho?'], pantalla: Deudas },
+  metas: { titulo: 'Metas', tabs: ['Mis metas'], pantalla: Metas },
+  cita: { titulo: 'Reunión en familia', tabs: ['Acuerdos', 'Próxima reunión'], pantalla: Cita },
   ajustes: { titulo: 'Ajustes', tabs: ['Copia de seguridad', 'Perfil'], pantalla: Ajustes }
 }
 const GRUPOS: [string, Seccion[]][] = [['Día a día', ['inicio', 'mov']], ['Planear', ['deudas', 'metas']], ['Familia y cuenta', ['cita', 'ajustes']]]
@@ -131,7 +131,7 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
           )}
         </header>
         <div className="tabs" role="tablist">
-          {actual.tabs.map((n, i) => (
+          {actual.tabs.length > 1 && actual.tabs.map((n, i) => (
             <button key={n} role="tab" aria-selected={i === tab} className={`nav ${i === tab ? 'sel' : ''}`} onClick={() => setTab(i)}>{n}</button>
           ))}
         </div>

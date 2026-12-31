@@ -3,11 +3,12 @@
 Aplicación web (PWA) de finanzas familiares que **funciona sin internet**: los datos se guardan en el dispositivo, sin servidor ni cuentas.
 
 ## Funciones
-- Ingresos y gastos por mes, con gastos fijos que se anotan solos.
+- Lenguaje sencillo: cada término financiero se explica con ejemplos.
+- Ingresos y gastos por mes, con pagos que se repiten y se anotan solos.
 - Regla 50/30/20, alertas y próximos pagos.
 - Deudas con plan **bola de nieve** o **avalancha**, abono extra y nivel de endeudamiento.
-- Metas de vivienda y emergencia con simulador.
-- Cita familiar: acuerdos y próximas reuniones.
+- Metas de casa, carro, moto, lote, estudio, viaje e imprevistos, con fecha estimada.
+- Reunión en familia: acuerdos y próximas reuniones.
 - Perfiles con PIN, tres paletas, copia de seguridad (exportar y restaurar).
 - Instalable en celular y computador.
 

@@ -5,7 +5,7 @@ export interface Perfil { id?: number; nombre: string; sal: string; pin: string;
 export interface Mov { id?: number; perfil: number; tipo: 'gasto' | 'ingreso'; desc: string; monto: number; fecha: string; clase: Clase; deudaId?: number; metaId?: number }
 export interface Fijo { id?: number; perfil: number; tipo: 'gasto' | 'ingreso'; desc: string; monto: number; dia: number; clase: Clase; desde: string; ultimo?: string }
 export interface Deuda { id?: number; perfil: number; nombre: string; saldo: number; cuota: number; tasa: number; dia: number }
-export interface Meta { id?: number; perfil: number; tipo: 'vivienda' | 'emergencia' | 'otra'; nombre: string; objetivo: number; ahorrado: number }
+export interface Meta { id?: number; perfil: number; tipo: 'vivienda' | 'carro' | 'moto' | 'lote' | 'estudio' | 'viaje' | 'emergencia' | 'otra'; nombre: string; objetivo: number; ahorrado: number; aporte?: number }
 export interface Compromiso { id?: number; perfil: number; texto: string; quien: string; hecho: boolean }
 export interface Cita { id?: number; perfil: number; fecha: string; lugar: string; tema: string }
 
@@ -141,8 +141,8 @@ export async function cargarEjemplo(perfil: number) {
       if (fecha < hoy) await db.movimientos.add({ perfil, tipo: 'gasto', desc: `Pago ${d.nombre}`, monto: d.cuota, clase: 'fijo', fecha, deudaId })
     }
     await db.metas.bulkAdd([
-      { perfil, tipo: 'vivienda', nombre: 'Cuota inicial vivienda', objetivo: 52_650_000, ahorrado: 8_400_000 },
-      { perfil, tipo: 'emergencia', nombre: 'Fondo de emergencia', objetivo: 5_100_000, ahorrado: 2_100_000 }
+      { perfil, tipo: 'vivienda', nombre: 'Casa (cuota inicial)', objetivo: 52_650_000, ahorrado: 8_400_000, aporte: 500_000 },
+      { perfil, tipo: 'emergencia', nombre: 'Imprevistos', objetivo: 5_100_000, ahorrado: 2_100_000, aporte: 200_000 }
     ])
     await db.compromisos.bulkAdd([
       { perfil, texto: 'Revisar gastos del mes', quien: 'Ana', hecho: false },

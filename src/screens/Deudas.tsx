@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { PropsPantalla } from '../App'
 import { db, pagarDeuda, type Deuda } from '../db'
 import { duracion, mesDe, nivelEndeudamiento, nombreMes, ordenarDeudas, pesos, resumenMes, simularPlan, sumarMeses, type Metodo } from '../calc'
-import { Acciones, Barra, Card, Fila } from '../ui'
+import { Acciones, Barra, Card, Fila, Tarjetas } from '../ui'
 
 export default function Deudas({ datos, tab, abrir }: PropsPantalla) {
   const { deudas, movimientos, hoy } = datos
@@ -17,11 +17,11 @@ export default function Deudas({ datos, tab, abrir }: PropsPantalla) {
   const formDeuda = (d?: Deuda) => abrir({
     titulo: d ? 'Editar deuda' : 'Nueva deuda',
     campos: [
-      { id: 'nombre', nombre: 'Nombre', valor: d?.nombre },
-      { id: 'saldo', nombre: 'Saldo que debes hoy', tipo: 'monto', valor: d?.saldo },
-      { id: 'cuota', nombre: 'Cuota mensual', tipo: 'monto', valor: d?.cuota },
-      { id: 'tasa', nombre: 'Interés anual % (E.A.)', tipo: 'numero', valor: d?.tasa ?? '0' },
-      { id: 'dia', nombre: 'Día de pago (1 a 31)', tipo: 'numero', valor: d?.dia }
+      { id: 'nombre', nombre: '¿A quién o qué debes?', valor: d?.nombre },
+      { id: 'saldo', nombre: '¿Cuánto debes hoy?', tipo: 'monto', valor: d?.saldo },
+      { id: 'cuota', nombre: '¿Cuánto pagas cada mes?', tipo: 'monto', valor: d?.cuota },
+      { id: 'tasa', nombre: 'Interés al año % (está en tu extracto; si no sabes, pon 0)', tipo: 'numero', valor: d?.tasa ?? '0' },
+      { id: 'dia', nombre: '¿Qué día pagas? (1 a 31)', tipo: 'numero', valor: d?.dia }
     ],
     resumen: (v) => `¿Guardar ${v.nombre}: debes ${pesos(Number(v.saldo))}, cuota ${pesos(Number(v.cuota))}?`,
     confirmar: async (v) => {
@@ -49,9 +49,14 @@ export default function Deudas({ datos, tab, abrir }: PropsPantalla) {
     const ingresos = resumenMes(movimientos, mes).ingresos || resumenMes(movimientos, sumarMeses(mes, -1)).ingresos
     const n = nivelEndeudamiento(cuotas, ingresos)
     return (
-      <Card titulo="Nivel de endeudamiento" clase="ancho" ayuda="Cuotas sobre tus ingresos: hasta 30% saludable, 31–40% moderado, 41–60% alerta y más de 60% crítico.">
-        <div className="display grande">{ingresos ? `${n.pct}% · ${n.nivel}` : n.nivel}</div>
-        <Barra nombre="Cuotas sobre ingreso" valor={`${pesos(cuotas)} de ${pesos(ingresos)}`} pct={n.pct} />
+      <Card titulo="¿Debo mucho?" clase="ancho" ayuda="Compara lo que pagas en deudas con lo que ganas. Hasta 30 de cada 100 estás tranquilo; de 31 a 40 ten cuidado; de 41 a 60 es una alerta; más de 60 es muy grave.">
+        {!cuotas ? <span>No tienes deudas. ✅</span> : !ingresos ? <span>Anota cuánto ganas para saberlo.</span> : (
+          <>
+            <div className="display grande">{n.pct <= 30 ? 'Estás tranquilo ✅' : n.pct <= 40 ? 'Ten cuidado ⚠️' : 'Es demasiado 🚨'}</div>
+            <span>De cada <b>100 pesos</b> que ganas, <b>{n.pct}</b> se van en deudas.</span>
+            <Barra nombre="Deudas al mes" valor={`${pesos(cuotas)} de ${pesos(ingresos)}`} pct={n.pct} />
+          </>
+        )}
       </Card>
     )
   }
@@ -59,41 +64,56 @@ export default function Deudas({ datos, tab, abrir }: PropsPantalla) {
   if (tab === 1) {
     const plan = simularPlan(activas, metodo, extra)
     const sinExtra = simularPlan(activas, metodo)
+    const orden = ordenarDeudas(activas, metodo)
+    let junto = extra
+    if (!activas.length) return <Card titulo="Salir de deudas" clase="ancho"><span>No tienes deudas activas. 🎉</span></Card>
     return (
-      <Card titulo={metodo === 'bola' ? 'Bola de nieve: la más pequeña primero' : 'Avalancha: mayor interés primero'} clase="ancho" ayuda="Cuando terminas una deuda, su cuota pasa a la siguiente. Bola de nieve motiva porque cierras deudas rápido; avalancha suele ahorrar intereses. Es una estimación: tu banco puede cobrar seguros u otros cargos.">
-        <div className="segmento">
-          {(['bola', 'avalancha'] as const).map((m) => (
-            <button key={m} className={`nav ${metodo === m ? 'sel' : ''}`} aria-pressed={metodo === m} onClick={() => setMetodo(m)}>{m === 'bola' ? 'Bola de nieve' : 'Avalancha'}</button>
-          ))}
-        </div>
-        {!activas.length ? <span className="mut">No tienes deudas activas. 🎉</span> : (
-          <>
-            <label>
-              <span>Abono extra al mes: <b>{pesos(extra)}</b></span>
-              <input type="range" min={0} max={1_000_000} step={25_000} value={extra} onChange={(e) => setExtra(Number(e.target.value))} />
-            </label>
-            {plan.pagable ? (
-              <>
-                <div className="display grande">{duracion(plan.meses)}</div>
-                <span className="mut">Intereses estimados {pesos(plan.intereses)}{extra > 0 && sinExtra.pagable ? ` · ahorras ${pesos(sinExtra.intereses - plan.intereses)} y ${sinExtra.meses - plan.meses} meses` : ''}</span>
-                {plan.orden.map((o, i) => <Fila key={i} titulo={`${i + 1}. ${o.nombre}`} detalle="Terminas en" valor={nombreMes(sumarMeses(mes, o.mes))} />)}
-              </>
-            ) : <span className="error">Con estas cuotas las deudas no se terminan de pagar. Sube el abono extra o revisa cuotas e intereses.</span>}
-          </>
-        )}
-      </Card>
+      <>
+        <Card titulo="¿Cuál quieres pagar primero?" ayuda="En las dos pagas todas las cuotas cada mes. Cambia cuál deuda recibe la plata que se va liberando. Es un cálculo aproximado: tu banco puede cobrar seguros u otros cargos.">
+          <Tarjetas
+            valor={metodo}
+            elegir={(m) => setMetodo(m as Metodo)}
+            opciones={[
+              ['bola', '⛄ La más pequeña (bola de nieve)', 'Terminas una rápido y te animas.'],
+              ['avalancha', '🔥 La más cara (la de más interés)', 'Pagas menos plata en total.']
+            ]}
+          />
+          <label>
+            <span>¿Puedes pagar un poco más al mes? <b>{pesos(extra)}</b></span>
+            <input type="range" min={0} max={1_000_000} step={25_000} value={extra} onChange={(e) => setExtra(Number(e.target.value))} />
+          </label>
+        </Card>
+        <Card titulo={metodo === 'bola' ? 'Así crece tu bola de nieve' : 'Así vas saliendo'}>
+          <span className="mut">{metodo === 'bola' ? 'Como una bola de nieve: empieza pequeña y crece al rodar.' : 'Primero atacas la que más intereses te cobra.'} Las demás siguen con su cuota.</span>
+          {orden.map((d, i) => {
+            junto += d.cuota
+            return (
+              <div className="paso" key={d.id}>
+                <i>{i + 1}</i>
+                <span>{i ? 'Terminas la anterior. Lo que pagabas se suma a ' : 'Pagas primero '}<b>{d.nombre}</b>: {pesos(junto)} al mes</span>
+              </div>
+            )
+          })}
+          {plan.pagable ? (
+            <div className="nota">
+              Quedas libre en <b>{duracion(plan.meses)}</b> ({nombreMes(sumarMeses(mes, plan.meses)).toLowerCase()}). Pagarás cerca de {pesos(plan.intereses)} en intereses.
+              {extra > 0 && sinExtra.pagable && <> Con ese extra ahorras {pesos(sinExtra.intereses - plan.intereses)} y {duracion(sinExtra.meses - plan.meses)}.</>}
+            </div>
+          ) : <span className="error">Con esas cuotas las deudas no se terminan de pagar. Paga un poco más al mes.</span>}
+        </Card>
+      </>
     )
   }
 
   return (
     <>
-      <Card titulo="Saldo total" clase="hero ancho">
+      <Card titulo="En total debes" clase="hero ancho">
         <div className="display grande">{pesos(total)}</div>
-        <span>Cuotas del mes: {pesos(cuotas)}</span>
+        <span>Cada mes pagas {pesos(cuotas)}</span>
       </Card>
       <Card titulo="Mis deudas" clase="ancho" ayuda="El interés no se suma solo: cuando llegue tu extracto, edita el saldo para que coincida.">
         {ordenarDeudas(deudas, 'bola').map((d) => (
-          <Fila key={d.id} titulo={d.nombre} detalle={`Cuota ${pesos(d.cuota)} · ${d.tasa}% anual · día ${d.dia}`} valor={pesos(d.saldo)}>
+          <Fila key={d.id} titulo={d.nombre} detalle={`Pagas ${pesos(d.cuota)} el día ${d.dia} · interés ${d.tasa}% al año`} valor={pesos(d.saldo)}>
             {d.saldo > 0 ? <button className="sec" onClick={() => pagar(d)}>Pagar</button> : <span>✓ Pagada</span>}
             <Acciones nombre={d.nombre} editar={() => formDeuda(d)} borrar={() => abrir({ titulo: 'Eliminar', resumen: () => `¿Eliminar la deuda "${d.nombre}"? Los pagos anotados se conservan.`, confirmar: () => db.deudas.delete(d.id!) })} />
           </Fila>

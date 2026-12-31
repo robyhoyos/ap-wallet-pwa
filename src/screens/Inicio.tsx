@@ -1,6 +1,6 @@
 import type { PropsPantalla } from '../App'
 import { cargarEjemplo } from '../db'
-import { fechaDelMes, mesDe, nombreMes, pesos, porcentaje, resumenMes, sumarMeses } from '../calc'
+import { fechaDelMes, mesDe, nivelEndeudamiento, nombreMes, pesos, porcentaje, resumenMes, sumarMeses } from '../calc'
 import { Barra, Card, Fila } from '../ui'
 
 export default function Inicio({ datos, tab, abrir, ir }: PropsPantalla) {
@@ -23,7 +23,7 @@ export default function Inicio({ datos, tab, abrir, ir }: PropsPantalla) {
     const alertas = [
       ...proximos.filter((p) => dias(p.fecha) <= 5).map((p) => ({ t: p.nombre, s: cuando(p.fecha), v: pesos(p.monto) })),
       ...(r.disponible < 0 ? [{ t: 'Gastaste más de lo que ingresó', s: nombreMes(mes), v: pesos(r.disponible) }] : []),
-      ...(emergencia && porcentaje(emergencia.ahorrado, emergencia.objetivo) < 50 ? [{ t: 'Fondo de emergencia bajo', s: 'Menos de la mitad de la meta', v: `${porcentaje(emergencia.ahorrado, emergencia.objetivo)}%` }] : [])
+      ...(emergencia && porcentaje(emergencia.ahorrado, emergencia.objetivo) < 50 ? [{ t: 'Ahorro para imprevistos bajo', s: 'Menos de la mitad de la meta', v: `${porcentaje(emergencia.ahorrado, emergencia.objetivo)}%` }] : [])
     ]
     return (
       <Card titulo="Para revisar" clase="ancho">
@@ -33,47 +33,55 @@ export default function Inicio({ datos, tab, abrir, ir }: PropsPantalla) {
   }
 
   const base = r.ingresos || r.gastado
-  const partes = [['Fijos', r.fijo, 'var(--pri)'], ['Variables', r.variable, 'var(--a3)'], ['Ahorro', r.ahorro, 'var(--a2)']] as const
-  let desde = 0
-  const gradiente = partes.map(([, v, c]) => { const a = desde; desde += base ? (v / base) * 100 : 0; return `${c} ${a}% ${desde}%` }).join(',')
+  const partes = [
+    { n: '🏠 Obligatorio', v: r.fijo, c: 'var(--pri)', tope: 50, texto: 'Lo ideal: máximo 50 de cada 100 pesos.', bien: porcentaje(r.fijo, base) <= 50, mal: 'Te estás pasando.' },
+    { n: '🍦 Gustos', v: r.variable, c: 'var(--a3)', tope: 30, texto: 'Lo ideal: máximo 30.', bien: porcentaje(r.variable, base) <= 30, mal: 'Te estás pasando.' },
+    { n: '🐷 Ahorro', v: r.ahorro, c: 'var(--a2)', tope: 20, texto: 'Lo ideal: mínimo 20.', bien: porcentaje(r.ahorro, base) >= 20, mal: r.ahorro ? 'Intenta guardar un poco más.' : 'Aún no has guardado.' }
+  ]
+  const n = nivelEndeudamiento(deudas.filter((d) => d.saldo > 0).reduce((s, d) => s + d.cuota, 0), r.ingresos)
   const meses = [5, 4, 3, 2, 1, 0].map((i) => sumarMeses(mes, -i)).map((m) => ({ m, g: resumenMes(movimientos, m).gastado }))
   const max = Math.max(1, ...meses.map((x) => x.g))
   const vacio = !movimientos.length && !deudas.length && !metas.length && !fijos.length
 
   return (
     <>
-      <Card titulo={`Disponible en ${nombreMes(mes)}`} clase="hero ancho">
+      <Card titulo={`Te queda para ${nombreMes(mes).toLowerCase()}`} clase="hero ancho">
         <div className="display grande">{pesos(r.disponible)}</div>
-        <span>Ingresos {pesos(r.ingresos)} · Usado {pesos(r.gastado)}</span>
+        <span>Entró {pesos(r.ingresos)} · Salió {pesos(r.gastado)}</span>
       </Card>
       {vacio && (
         <Card titulo="Empieza aquí" clase="ancho">
           <span>Registra tu primer ingreso, o mira la app con datos ficticios.</span>
           <div className="entre">
-            <button className="pri" onClick={() => ir('mov', 1)}>Registrar ingreso</button>
+            <button className="pri" onClick={() => ir('mov', 2)}>Anotar lo que gano</button>
             <button className="sec" onClick={() => abrir({ titulo: 'Datos de ejemplo', resumen: () => '¿Llenar este perfil con datos ficticios? Luego puedes borrarlos desde Ajustes.', confirmar: () => cargarEjemplo(datos.perfil.id!) })}>Ver con datos de ejemplo</button>
           </div>
         </Card>
       )}
-      <Card titulo="Regla 50/30/20" ayuda="Hasta 50% en lo necesario (incluye deudas), 30% en gustos y al menos 20% en ahorro.">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-          <div className="dona" style={{ background: `conic-gradient(${gradiente}, var(--line) ${desde}% 100%)` }}>
-            <div><b className="display" style={{ fontSize: 22 }}>{porcentaje(r.gastado, base)}%</b><small className="mut">usado</small></div>
+      <Card titulo="¿En qué se va tu plata?">
+        {partes.map((x) => (
+          <div key={x.n} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <Barra nombre={x.n} valor={`${porcentaje(x.v, base)}%`} pct={porcentaje(x.v, base)} color={x.c} />
+            <small className="mut">{x.texto} {base ? (x.bien ? '¡Vas bien!' : x.mal) : ''}</small>
           </div>
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {partes.map(([n, v, c]) => (
-              <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <i style={{ width: 10, height: 10, borderRadius: 3, background: c }} /><span style={{ flex: 1 }}>{n}</span><b>{porcentaje(v, base)}%</b>
-              </div>
-            ))}
-          </div>
-        </div>
+        ))}
+      </Card>
+      <Card titulo="¿Debes mucho?">
+        <span>
+          {!deudas.some((d) => d.saldo > 0) ? 'No tienes deudas. ✅' : !r.ingresos ? 'Anota cuánto ganas este mes para saberlo.' : <>De cada <b>100 pesos</b> que ganas, <b>{n.pct}</b> se van en deudas. {n.pct <= 30 ? 'Estás tranquilo ✅' : n.pct <= 40 ? 'Ten cuidado ⚠️' : 'Es demasiado 🚨'}</>}
+        </span>
+        <button className="sec" onClick={() => ir('deudas', 1)}>Ver cómo salir</button>
       </Card>
       <Card titulo="Próximos pagos">
         {proximos.slice(0, 4).map((p, i) => <Fila key={i} titulo={p.nombre} detalle={cuando(p.fecha)} valor={pesos(p.monto)} />)}
         {!proximos.length && <span className="mut">No tienes pagos pendientes este mes.</span>}
       </Card>
-      <Card titulo="Gasto por mes">
+      <Card titulo="Tus metas">
+        {metas.map((m) => <Barra key={m.id} nombre={m.nombre} valor={`${porcentaje(m.ahorrado, m.objetivo)}%`} pct={porcentaje(m.ahorrado, m.objetivo)} color={m.tipo === 'emergencia' ? undefined : 'var(--a2)'} />)}
+        {!metas.length && <span className="mut">Aún no tienes metas.</span>}
+        <button className="pri" onClick={() => ir('metas')}>Ver metas</button>
+      </Card>
+      <Card titulo="Lo que gastaste cada mes" clase="ancho">
         <div className="columnas">
           {meses.map(({ m, g }) => (
             <div key={m} title={`${nombreMes(m)}: ${pesos(g)}`}>
@@ -82,11 +90,6 @@ export default function Inicio({ datos, tab, abrir, ir }: PropsPantalla) {
             </div>
           ))}
         </div>
-      </Card>
-      <Card titulo="Tus metas">
-        {metas.map((m) => <Barra key={m.id} nombre={m.nombre} valor={`${porcentaje(m.ahorrado, m.objetivo)}%`} pct={porcentaje(m.ahorrado, m.objetivo)} color={m.tipo === 'vivienda' ? 'var(--a2)' : undefined} />)}
-        {!metas.length && <span className="mut">Aún no tienes metas.</span>}
-        <button className="pri" onClick={() => ir('metas')}>Ver metas</button>
       </Card>
     </>
   )

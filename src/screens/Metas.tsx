@@ -2,91 +2,106 @@ import { useState } from 'react'
 import type { PropsPantalla } from '../App'
 import { abonarMeta, db, type Meta } from '../db'
 import { duracion, mesDe, mesesParaMeta, nombreMes, pesos, porcentaje, sumarMeses } from '../calc'
-import { Acciones, Barra, Card } from '../ui'
+import { Acciones, Barra, Card, Icono } from '../ui'
 
-export default function Metas({ datos, tab, abrir }: PropsPantalla) {
+const TIPOS: [Meta['tipo'], string, string][] = [
+  ['vivienda', 'Casa', 'tu casa'], ['carro', 'Carro', 'tu carro'], ['moto', 'Moto', 'tu moto'], ['lote', 'Lote', 'tu lote'],
+  ['estudio', 'Estudio', 'tu estudio'], ['viaje', 'Viaje', 'tu viaje'], ['emergencia', 'Imprevistos', 'tu colchón para imprevistos'], ['otra', 'Otra', 'tu meta']
+]
+
+export default function Metas({ datos, abrir }: PropsPantalla) {
   const { metas, hoy } = datos
   const perfil = datos.perfil.id!
-  const [aporte, setAporte] = useState(400_000)
-  const [elegida, setElegida] = useState<number>()
+  const [tipo, setTipo] = useState<Meta['tipo']>('vivienda')
+  const [form, setForm] = useState({ nombre: '', objetivo: '', ahorrado: '', aporte: '' })
+  const [aviso, setAviso] = useState('')
+  const [, etiqueta, tu] = TIPOS.find((t) => t[0] === tipo)!
+  const objetivo = Number(form.objetivo)
+  const aporte = Number(form.aporte)
+  const falta = mesesParaMeta(objetivo, Number(form.ahorrado), aporte)
+  const escribir = (campo: keyof typeof form, soloNumeros = true) => (e: { target: { value: string } }) =>
+    setForm({ ...form, [campo]: soloNumeros ? e.target.value.replace(/\D/g, '') : e.target.value })
+  const enPesos = (v: string) => v && <small className="mut">{pesos(Number(v))}</small>
+  const cuando = (meses: number) => `${duracion(meses)} (${nombreMes(sumarMeses(mesDe(hoy), meses)).toLowerCase()})`
 
-  const formMeta = (tipo: Meta['tipo'], m?: Meta) => abrir({
-    titulo: m ? 'Editar meta' : 'Nueva meta',
+  function guardar() {
+    if (!objetivo) return setAviso('Escribe cuánto cuesta.')
+    setAviso('')
+    const nombre = form.nombre.trim() || (tipo === 'vivienda' ? 'Casa (cuota inicial)' : tipo === 'otra' ? 'Mi meta' : etiqueta)
+    abrir({
+      titulo: 'Nueva meta',
+      resumen: () => `¿Guardar ${nombre}: cuesta ${pesos(objetivo)}?`,
+      confirmar: async () => {
+        await db.metas.add({ perfil, tipo, nombre, objetivo, ahorrado: Number(form.ahorrado), aporte })
+        setForm({ nombre: '', objetivo: '', ahorrado: '', aporte: '' })
+        setAviso('Meta guardada ✓')
+      }
+    })
+  }
+
+  const editar = (m: Meta) => abrir({
+    titulo: 'Editar meta',
     campos: [
-      { id: 'nombre', nombre: 'Nombre', valor: m?.nombre ?? (tipo === 'vivienda' ? 'Cuota inicial vivienda' : tipo === 'emergencia' ? 'Fondo de emergencia' : '') },
-      { id: 'objetivo', nombre: tipo === 'vivienda' ? 'Cuota inicial que necesitas' : 'Meta a juntar', tipo: 'monto', valor: m?.objetivo },
-      { id: 'ahorrado', nombre: 'Ya tienes ahorrado', tipo: 'monto', valor: m?.ahorrado ?? 0 }
+      { id: 'nombre', nombre: 'Nombre', valor: m.nombre },
+      { id: 'objetivo', nombre: '¿Cuánto cuesta?', tipo: 'monto', valor: m.objetivo },
+      { id: 'ahorrado', nombre: '¿Cuánto llevas guardado?', tipo: 'monto', valor: m.ahorrado },
+      { id: 'aporte', nombre: '¿Cuánto puedes guardar al mes?', tipo: 'monto', valor: m.aporte, opcional: true }
     ],
-    resumen: (v) => `¿Guardar ${v.nombre}: meta ${pesos(Number(v.objetivo))}, llevas ${pesos(Number(v.ahorrado))}?`,
-    confirmar: async (v) => {
-      const nueva = { perfil, tipo, nombre: v.nombre.trim(), objetivo: Number(v.objetivo), ahorrado: Number(v.ahorrado) }
-      if (m) await db.metas.update(m.id!, nueva)
-      else await db.metas.add(nueva)
-    }
+    resumen: (v) => `¿Guardar ${v.nombre}: cuesta ${pesos(Number(v.objetivo))}?`,
+    confirmar: (v) => db.metas.update(m.id!, { nombre: v.nombre.trim(), objetivo: Number(v.objetivo), ahorrado: Number(v.ahorrado), aporte: Number(v.aporte) })
   })
 
   const abonar = (m: Meta) => abrir({
-    titulo: `Abonar a ${m.nombre}`,
+    titulo: `Guardar plata para ${m.nombre}`,
     campos: [
-      { id: 'monto', nombre: 'Monto', tipo: 'monto' },
+      { id: 'monto', nombre: '¿Cuánto vas a guardar?', tipo: 'monto', valor: m.aporte || '' },
       { id: 'fecha', nombre: 'Fecha', tipo: 'fecha', valor: hoy }
     ],
-    resumen: (v) => `¿Abonar ${pesos(Number(v.monto))}? Se anotará como ahorro del mes.`,
+    resumen: (v) => `¿Guardar ${pesos(Number(v.monto))}? Se anotará como ahorro del mes.`,
     confirmar: (v) => abonarMeta(m, Number(v.monto), v.fecha)
   })
 
-  const tarjeta = (m: Meta) => (
-    <Card key={m.id} titulo={m.nombre} clase="ancho">
-      <div className="display grande">{pesos(m.ahorrado)}</div>
-      <Barra nombre={`de ${pesos(m.objetivo)}`} valor={`${porcentaje(m.ahorrado, m.objetivo)}%`} pct={porcentaje(m.ahorrado, m.objetivo)} color={m.tipo === 'vivienda' ? 'var(--a2)' : undefined} />
-      <div className="entre">
-        <button className="pri" onClick={() => abonar(m)}>+ Abonar</button>
-        <span>
-          <Acciones nombre={m.nombre} editar={() => formMeta(m.tipo, m)} borrar={() => abrir({ titulo: 'Eliminar', resumen: () => `¿Eliminar la meta "${m.nombre}"? Los abonos anotados se conservan.`, confirmar: () => db.metas.delete(m.id!) })} />
-        </span>
-      </div>
-    </Card>
-  )
-
-  if (tab === 2) {
-    const meta = metas.find((m) => m.id === elegida) ?? metas[0]
-    if (!meta) return <Card titulo="Simulador" clase="ancho"><span className="mut">Crea una meta para simular cuándo la logras.</span></Card>
-    const n = mesesParaMeta(meta.objetivo, meta.ahorrado, aporte)
-    return (
-      <Card titulo="¿Cuándo llego a mi meta?" clase="ancho" ayuda="Cálculo sin rendimientos ni cambios de precio.">
-        <select aria-label="Meta" value={meta.id} onChange={(e) => setElegida(Number(e.target.value))}>
-          {metas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
-        </select>
-        <label>
-          <span>Ahorro al mes: <b>{pesos(aporte)}</b></span>
-          <input type="range" min={50_000} max={3_000_000} step={50_000} value={aporte} onChange={(e) => setAporte(Number(e.target.value))} />
-        </label>
-        <div className="display grande">{n === 0 ? '¡Meta lograda!' : duracion(n)}</div>
-        {n > 0 && <span className="mut">Llegarías en {nombreMes(sumarMeses(mesDe(hoy), n))}</span>}
-      </Card>
-    )
-  }
-
-  const tipos: Meta['tipo'][] = tab === 0 ? ['vivienda'] : ['emergencia', 'otra']
-  const lista = metas.filter((m) => tipos.includes(m.tipo))
   return (
     <>
-      {lista.map(tarjeta)}
-      <Card clase="ancho" ayuda={tab === 0 ? 'La cuota inicial suele ser una parte del valor de la vivienda (a menudo 20% a 30%). Confírmalo con tu banco.' : 'Ahorro para imprevistos: se recomienda cubrir al menos 3 meses de gastos fijos.'}>
-        <div className="entre">
-          {tab === 0 ? <button className="pri" onClick={() => formMeta('vivienda')}>+ Meta de vivienda</button> : (
-            <>
-              <button className="pri" onClick={() => formMeta('emergencia')}>+ Fondo de emergencia</button>
-              <button className="sec" onClick={() => formMeta('otra')}>+ Otra meta</button>
-            </>
-          )}
+      <Card titulo="¿Para qué quieres ahorrar?">
+        <span className="mut">Toca una opción. Puedes tener varias.</span>
+        <div className="metas-op">
+          {TIPOS.map(([id, nombre]) => (
+            <button key={id} className={tipo === id ? 'sel' : ''} aria-pressed={tipo === id} onClick={() => { setTipo(id); setAviso('') }}>
+              <Icono n={id === 'vivienda' ? 'casa' : id} t={28} />{nombre}
+            </button>
+          ))}
         </div>
+        {tipo === 'vivienda' && <div className="nota">Para una casa casi nunca pagas todo: ahorras la <b>cuota inicial</b> (una parte, casi siempre entre 20 y 30 de cada 100 pesos) y el resto lo presta el banco. Pregunta también por subsidios en tu caja de compensación.</div>}
+        {tipo === 'emergencia' && <div className="nota">Es plata para sorpresas: una enfermedad o quedarte sin trabajo. Lo ideal es juntar 3 meses de gastos obligatorios.</div>}
+        {tipo === 'otra' && <label>¿Cómo se llama?<input value={form.nombre} placeholder="Ej: Computador" onChange={escribir('nombre', false)} /></label>}
+        <label>{tipo === 'vivienda' ? '¿Cuánto es la cuota inicial?' : '¿Cuánto cuesta?'}<input value={form.objetivo} inputMode="numeric" onChange={escribir('objetivo')} />{enPesos(form.objetivo)}</label>
+        <label>¿Ya tienes algo guardado?<input value={form.ahorrado} inputMode="numeric" placeholder="0" onChange={escribir('ahorrado')} />{enPesos(form.ahorrado)}</label>
+        <label>¿Cuánto puedes guardar al mes?<input value={form.aporte} inputMode="numeric" onChange={escribir('aporte')} />{enPesos(form.aporte)}</label>
+        {objetivo > 0 && aporte > 0 && falta > 0 && <div className="nota">Si guardas <b>{pesos(aporte)}</b> cada mes, tendrás {tu} en <b>{cuando(falta)}</b>.</div>}
+        {aviso && <span role="status">{aviso}</span>}
+        <button className="pri" onClick={guardar}>Guardar</button>
       </Card>
-      {tab === 0 && (
-        <Card titulo="Subsidios" clase="ancho">
-          <span>Consulta los requisitos en tu caja de compensación. Los programas cambian: verifica la convocatoria vigente antes de contar con ellos.</span>
-        </Card>
-      )}
+      <Card titulo="Tus metas">
+        {metas.map((m) => {
+          const pct = porcentaje(m.ahorrado, m.objetivo)
+          const meses = mesesParaMeta(m.objetivo, m.ahorrado, m.aporte ?? 0)
+          return (
+            <div key={m.id} style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+              <Barra nombre={m.nombre} valor={`${pct}%`} pct={pct} color={m.tipo === 'emergencia' ? undefined : 'var(--a2)'} />
+              <span className="mut">
+                Llevas {pesos(m.ahorrado)} de {pesos(m.objetivo)}.{' '}
+                {meses === 0 ? '¡Lo lograste! 🎉' : Number.isFinite(meses) ? `Guardando ${pesos(m.aporte!)} al mes, te faltan ${cuando(meses)}.` : 'Edítala y pon cuánto puedes guardar al mes.'}
+              </span>
+              <div className="entre">
+                <button className="sec" onClick={() => abonar(m)}>+ Guardar plata</button>
+                <span><Acciones nombre={m.nombre} editar={() => editar(m)} borrar={() => abrir({ titulo: 'Eliminar', resumen: () => `¿Eliminar la meta "${m.nombre}"? Lo ya anotado como ahorro se queda.`, confirmar: () => db.metas.delete(m.id!) })} /></span>
+              </div>
+            </div>
+          )
+        })}
+        {!metas.length && <span className="mut">Aún no tienes metas. Elige una y llena los datos.</span>}
+      </Card>
     </>
   )
 }

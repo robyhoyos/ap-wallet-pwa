@@ -31,7 +31,7 @@ export default function Login({ paleta, setPaleta, dentro }: { paleta: string; s
         <h1>Tu plata, clara y bajo control.</h1>
         <span>Funciona sin internet. Tus datos se quedan en tu dispositivo.</span>
         <div className="login-ej">
-          <div className="entre"><span>Meta vivienda</span><b>16%</b></div>
+          <div className="entre"><span>Tu casa</span><b>16%</b></div>
           <div className="bar" style={{ background: 'rgba(0,0,0,.22)' }}><div style={{ width: '16%', background: 'currentColor' }} /></div>
           <small>Ejemplo de cómo verás tu avance</small>
         </div>
