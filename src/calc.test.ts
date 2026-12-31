@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest'
+import { duracion, fechaDelMes, mesesParaMeta, mesesPendientes, nivelEndeudamiento, ordenarDeudas, pesos, resumenMes, simularPlan, sumarMeses } from './calc'
+
+const d = (nombre: string, saldo: number, cuota: number, tasa = 0) => ({ nombre, saldo, cuota, tasa })
+
+describe('fechas', () => {
+  it('cambia de año', () => expect(sumarMeses('2026-12', 1)).toBe('2027-01'))
+  it('ajusta días que no existen', () => expect(fechaDelMes('2027-02', 31)).toBe('2027-02-28'))
+  it('anota solo los fijos ya cumplidos', () => {
+    expect(mesesPendientes('2026-11', undefined, 5, '2027-01-04')).toEqual(['2026-11', '2026-12'])
+    expect(mesesPendientes('2026-11', '2026-12', 5, '2027-01-05')).toEqual(['2027-01'])
+  })
+})
+
+describe('resumen del mes', () => {
+  it('no mezcla meses', () => {
+    const r = resumenMes(
+      [
+        { tipo: 'ingreso', monto: 1000, clase: 'fijo', fecha: '2027-01-01' },
+        { tipo: 'gasto', monto: 300, clase: 'fijo', fecha: '2027-01-02' },
+        { tipo: 'gasto', monto: 100, clase: 'variable', fecha: '2027-01-03' },
+        { tipo: 'gasto', monto: 900, clase: 'variable', fecha: '2026-12-03' }
+      ],
+      '2027-01'
+    )
+    expect(r).toMatchObject({ ingresos: 1000, gastado: 400, disponible: 600 })
+  })
+})
+
+describe('deudas', () => {
+  const deudas = [d('Grande', 1000, 100, 30), d('Pequeña', 200, 100, 5)]
+  it('bola de nieve empieza por la menor', () => expect(ordenarDeudas(deudas, 'bola')[0].nombre).toBe('Pequeña'))
+  it('avalancha empieza por la de mayor interés', () => expect(ordenarDeudas(deudas, 'avalancha')[0].nombre).toBe('Grande'))
+  it('libera la cuota solo al terminar la deuda anterior', () => {
+    const r = simularPlan([d('Grande', 1000, 100), d('Pequeña', 200, 100)], 'bola')
+    expect(r.orden).toEqual([{ nombre: 'Pequeña', mes: 2 }, { nombre: 'Grande', mes: 6 }])
+  })
+  it('avalancha no paga más interés que bola de nieve', () => {
+    expect(simularPlan(deudas, 'avalancha').intereses).toBeLessThanOrEqual(simularPlan(deudas, 'bola').intereses)
+  })
+  it('avisa cuando la cuota no cubre el interés', () => {
+    expect(simularPlan([d('X', 10_000_000, 1000, 30)], 'bola').pagable).toBe(false)
+  })
+})
+
+describe('otros', () => {
+  it('niveles de endeudamiento', () => {
+    expect(nivelEndeudamiento(30, 100).nivel).toBe('Saludable')
+    expect(nivelEndeudamiento(61, 100).nivel).toBe('Crítico')
+  })
+  it('metas', () => {
+    expect(mesesParaMeta(1000, 100, 300)).toBe(3)
+    expect(duracion(14)).toBe('1 año y 2 meses')
+  })
+  it('formato en pesos', () => expect(pesos(3400000)).toBe('$3.400.000'))
+})

@@ -1,0 +1,118 @@
+export type Clase = 'fijo' | 'variable' | 'ahorro'
+export interface MovBase { tipo: 'gasto' | 'ingreso'; monto: number; clase: Clase; fecha: string }
+export interface DeudaBase { nombre: string; saldo: number; cuota: number; tasa: number }
+
+export const pesos = (n: number) =>
+  (n < 0 ? '-$' : '$') + Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+
+export const isoLocal = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const mesDe = (fecha: string) => fecha.slice(0, 7)
+
+export function sumarMeses(mes: string, n: number) {
+  const [a, m] = mes.split('-').map(Number)
+  return isoLocal(new Date(a, m - 1 + n, 1)).slice(0, 7)
+}
+
+export function nombreMes(mes: string, corto = false) {
+  const [a, m] = mes.split('-').map(Number)
+  const s = new Date(a, m - 1, 1).toLocaleDateString('es-CO', corto ? { month: 'short' } : { month: 'long', year: 'numeric' })
+  return s.charAt(0).toUpperCase() + s.slice(1).replace('.', '')
+}
+
+/** Fecha de un día del mes; si el mes es más corto, usa el último día. */
+export function fechaDelMes(mes: string, dia: number) {
+  const [a, m] = mes.split('-').map(Number)
+  const ultimo = new Date(a, m, 0).getDate()
+  return `${mes}-${String(Math.min(dia, ultimo)).padStart(2, '0')}`
+}
+
+/** Meses de un gasto fijo que ya se cumplieron y aún no se han anotado. */
+export function mesesPendientes(desde: string, ultimo: string | undefined, dia: number, hoy: string) {
+  const res: string[] = []
+  let mes = ultimo ? sumarMeses(ultimo, 1) : desde
+  while (fechaDelMes(mes, dia) <= hoy) {
+    res.push(mes)
+    mes = sumarMeses(mes, 1)
+  }
+  return res
+}
+
+export function resumenMes(movs: MovBase[], mes: string) {
+  const r = { ingresos: 0, fijo: 0, variable: 0, ahorro: 0, gastado: 0, disponible: 0 }
+  for (const m of movs) {
+    if (mesDe(m.fecha) !== mes) continue
+    if (m.tipo === 'ingreso') r.ingresos += m.monto
+    else r[m.clase] += m.monto
+  }
+  r.gastado = r.fijo + r.variable + r.ahorro
+  r.disponible = r.ingresos - r.gastado
+  return r
+}
+
+export const porcentaje = (parte: number, total: number) => (total > 0 ? Math.round((parte / total) * 100) : 0)
+
+export function nivelEndeudamiento(cuotas: number, ingresos: number) {
+  if (ingresos <= 0) return { pct: 0, nivel: cuotas > 0 ? 'Sin ingresos registrados' : 'Sin deudas' }
+  const pct = porcentaje(cuotas, ingresos)
+  const nivel = pct <= 30 ? 'Saludable' : pct <= 40 ? 'Moderado' : pct <= 60 ? 'Alerta' : 'Crítico'
+  return { pct, nivel }
+}
+
+export type Metodo = 'bola' | 'avalancha'
+
+export const ordenarDeudas = <T extends DeudaBase>(deudas: T[], metodo: Metodo) =>
+  [...deudas].sort((a, b) => (metodo === 'bola' ? a.saldo - b.saldo : b.tasa - a.tasa || a.saldo - b.saldo))
+
+/**
+ * Simula mes a mes todas las deudas a la vez. El presupuesto mensual es la suma de las cuotas
+ * más el abono extra; la cuota que se libera pasa a la siguiente deuda solo cuando la anterior
+ * queda en cero. `tasa` es efectiva anual en porcentaje.
+ */
+export function simularPlan(deudas: DeudaBase[], metodo: Metodo, extra = 0) {
+  const lista = ordenarDeudas(deudas.filter((d) => d.saldo > 0), metodo).map((d) => ({
+    ...d,
+    r: Math.pow(1 + d.tasa / 100, 1 / 12) - 1,
+    fin: 0
+  }))
+  const presupuesto = lista.reduce((s, d) => s + d.cuota, 0) + extra
+  let mes = 0
+  let intereses = 0
+  while (lista.some((d) => d.saldo > 0)) {
+    if (++mes > 600) return { pagable: false, meses: 0, intereses: 0, orden: [] as { nombre: string; mes: number }[] }
+    let caja = presupuesto
+    for (const d of lista) {
+      if (d.saldo <= 0) continue
+      const interes = d.saldo * d.r
+      intereses += interes
+      d.saldo += interes
+      const pago = Math.min(d.cuota, d.saldo, caja)
+      d.saldo -= pago
+      caja -= pago
+    }
+    for (const d of lista) {
+      if (d.saldo <= 0 || caja <= 0) continue
+      const pago = Math.min(d.saldo, caja)
+      d.saldo -= pago
+      caja -= pago
+    }
+    for (const d of lista) {
+      if (d.saldo < 0.5) d.saldo = 0
+      if (d.saldo === 0 && !d.fin) d.fin = mes
+    }
+  }
+  const orden = lista.map((d) => ({ nombre: d.nombre, mes: d.fin })).sort((a, b) => a.mes - b.mes)
+  return { pagable: true, meses: mes, intereses: Math.round(intereses), orden }
+}
+
+export const mesesParaMeta = (objetivo: number, ahorrado: number, aporte: number) =>
+  ahorrado >= objetivo ? 0 : aporte > 0 ? Math.ceil((objetivo - ahorrado) / aporte) : Infinity
+
+export function duracion(meses: number) {
+  const a = Math.floor(meses / 12)
+  const m = meses % 12
+  const partes = []
+  if (a) partes.push(`${a} ${a === 1 ? 'año' : 'años'}`)
+  if (m || !a) partes.push(`${m} ${m === 1 ? 'mes' : 'meses'}`)
+  return partes.join(' y ')
+}
