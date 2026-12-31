@@ -1,3 +1,5 @@
+import { db, type Perfil } from './db'
+
 // Aprobación de personas. La clave publicable es pública por diseño: la base solo deja
 // pedir acceso, y ver o aprobar solicitudes exige la cuenta del administrador.
 const URL_BASE = 'https://almhzlnaomexrkgftuih.supabase.co'
@@ -13,9 +15,18 @@ export function guardado(clave: string, valor?: string) {
   } catch { return null }
 }
 
-let temporal = ''
-function dispositivo() {
-  return guardado('dispositivo') ?? (temporal ||= guardado('dispositivo', crypto.randomUUID()) ?? crypto.randomUUID())
+/** La aprobación es de cada persona. El primer perfil del celular conserva la llave que ya tenía. */
+export async function ficha(id: number): Promise<Perfil & { llave: string }> {
+  return db.transaction('rw', db.perfiles, async () => {
+    const p = (await db.perfiles.get(id))!
+    if (!p.llave) {
+      const primero = (await db.perfiles.orderBy('id').first())?.id === id
+      p.llave = (primero && guardado('dispositivo')) || crypto.randomUUID()
+      if (primero && guardado('dispositivo') && guardado('acceso') === 'aprobado') p.acceso = 'aprobado'
+      await db.perfiles.put(p)
+    }
+    return p as Perfil & { llave: string }
+  })
 }
 
 async function enviar(ruta: string, cuerpo: object, token?: string) {
@@ -30,18 +41,23 @@ async function enviar(ruta: string, cuerpo: object, token?: string) {
   return datos
 }
 
-/** Envía la solicitud (una sola vez por celular) y devuelve cómo va. */
-export async function pedirAcceso(nombre: string): Promise<Estado> {
-  const estado: Estado = await enviar('/rest/v1/rpc/apwallet_solicitar', { p_dispositivo: dispositivo(), p_nombre: nombre })
-  guardado('acceso', estado)
+/** Envía la solicitud (una sola vez por persona) y devuelve cómo va. */
+export async function pedirAcceso(id: number): Promise<Estado> {
+  const p = await ficha(id)
+  const estado: Estado = await enviar('/rest/v1/rpc/apwallet_solicitar', { p_dispositivo: p.llave, p_nombre: p.nombre.slice(0, 30) })
+  await db.perfiles.update(id, { acceso: estado })
   return estado
 }
 
-export async function entrarAdmin(email: string, password: string): Promise<string> {
+/** Entra como dueño. Si se indica un perfil, ese queda aprobado. */
+export async function entrarAdmin(email: string, password: string, id?: number): Promise<string> {
   try {
     const token: string = (await enviar('/auth/v1/token?grant_type=password', { email, password })).access_token
-    await enviar('/rest/v1/rpc/apwallet_aprobarme', { p_dispositivo: dispositivo(), p_nombre: 'Administrador' }, token)
-    guardado('acceso', 'aprobado')
+    if (id !== undefined) {
+      const p = await ficha(id)
+      await enviar('/rest/v1/rpc/apwallet_aprobarme', { p_dispositivo: p.llave, p_nombre: p.nombre.slice(0, 30) }, token)
+      await db.perfiles.update(id, { acceso: 'aprobado' })
+    }
     return token
   } catch (e) {
     const m = e instanceof Error ? e.message : ''

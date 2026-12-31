@@ -1,33 +1,33 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db'
-import { decidir, entrarAdmin, type Estado, guardado, listar, pedirAcceso, type Solicitud } from './acceso'
+import { decidir, entrarAdmin, type Estado, ficha, listar, pedirAcceso, type Solicitud } from './acceso'
 
-/** Solo deja ver la app a los celulares que el administrador aprobó. */
+/** Solo deja ver la app a las personas que el administrador aprobó. */
 export function Puerta({ id, salir, children }: { id: number; salir: () => void; children: ReactNode }) {
-  const nombre = useLiveQuery(async () => (await db.perfiles.get(id))?.nombre, [id])
-  const [estado, setEstado] = useState(() => guardado('acceso'))
+  const [listo, setListo] = useState(false)
+  const estado = useLiveQuery(async () => (listo ? (await db.perfiles.get(id))?.acceso ?? 'pendiente' : undefined), [id, listo])
   const [aviso, setAviso] = useState('')
   const [admin, setAdmin] = useState(false)
 
   const revisar = useCallback(async () => {
-    if (!nombre) return
     setAviso('Revisando…')
     try {
-      setEstado(await pedirAcceso(nombre))
+      await pedirAcceso(id)
       setAviso('')
     } catch {
       setAviso('No hay conexión. Necesitas internet solo para que te aprueben.')
     }
-  }, [nombre])
-  useEffect(() => { revisar() }, [revisar])
+  }, [id])
+  useEffect(() => { ficha(id).then(() => { setListo(true); revisar() }) }, [id, revisar])
 
+  if (!estado) return null
   if (estado === 'aprobado') return children
   return (
     <main className="espera">
       <div className="card">
         <img src="/icon.svg" alt="" width="64" height="64" />
-        {admin ? <Admin alCambiar={revisar} /> : (
+        {admin ? <Admin perfil={id} alCambiar={revisar} /> : (
           <>
             <h1>{estado === 'rechazado' ? 'No te dieron entrada' : 'Falta que te aprueben'}</h1>
             <span className="mut">{estado === 'rechazado' ? 'Habla con el administrador de la app.' : 'Ya enviamos tu solicitud. Cuando el administrador diga que sí, toca "Revisar".'}</span>
@@ -43,7 +43,7 @@ export function Puerta({ id, salir, children }: { id: number; salir: () => void;
 }
 
 /** Lista de solicitudes. Pide la cuenta del administrador cada vez y no guarda la contraseña. */
-export function Admin({ alCambiar }: { alCambiar?: () => void }) {
+export function Admin({ perfil, alCambiar }: { perfil?: number; alCambiar?: () => void }) {
   const [token, setToken] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -56,11 +56,11 @@ export function Admin({ alCambiar }: { alCambiar?: () => void }) {
     e.preventDefault()
     setAviso('')
     try {
-      const t = await entrarAdmin(email.trim(), password)
+      const t = await entrarAdmin(email.trim(), password, perfil)
       setLista(await listar(t))
       setToken(t)
       setPassword('')
-      setAviso('Este celular quedó aprobado ✓')
+      if (perfil !== undefined) setAviso('Este perfil quedó aprobado ✓')
       alCambiar?.()
     } catch (err) { fallo(err) }
   }

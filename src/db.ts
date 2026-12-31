@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import { type Clase, fechaDelMes, isoLocal, mesDe, mesesPendientes, sumarMeses, type Plan } from './calc'
 
-export interface Perfil { id?: number; nombre: string; sal: string; pin: string; paleta: string }
+export interface Perfil { id?: number; nombre: string; sal: string; pin: string; paleta: string; llave?: string; acceso?: 'pendiente' | 'aprobado' | 'rechazado' }
 export interface Mov { id?: number; perfil: number; tipo: 'gasto' | 'ingreso'; desc: string; monto: number; fecha: string; clase: Clase; deudaId?: number; metaId?: number }
 export interface Fijo { id?: number; perfil: number; tipo: 'gasto' | 'ingreso'; desc: string; monto: number; dia: number; clase: Clase; desde: string; ultimo?: string }
 export interface Deuda { id?: number; perfil: number; nombre: string; saldo: number; cuota: number; tasa: number; dia: number }
