@@ -9,7 +9,11 @@ import '@fontsource/manrope/700.css'
 import './styles.css'
 import App from './App'
 
-registerSW({ immediate: true })
+// Cada vez que se vuelve a la app se busca una versión nueva; si la hay, se actualiza sola.
+registerSW({
+  immediate: true,
+  onRegisteredSW: (_, registro) => document.addEventListener('visibilitychange', () => { if (!document.hidden) registro?.update().catch(() => {}) })
+})
 navigator.storage?.persist?.()
 
 createRoot(document.getElementById('root')!).render(
