@@ -1,6 +1,6 @@
 # AP Wallet
 
-Aplicación web (PWA) de finanzas familiares que **funciona sin internet**: los datos se guardan en el dispositivo, sin servidor ni cuentas.
+Aplicación web (PWA) de finanzas familiares que **funciona sin internet**: los datos se guardan en el dispositivo, sin servidor para tus finanzas. Solo para entrar la primera vez, el administrador aprueba cada celular (Supabase).
 
 ## Funciones
 - Lenguaje sencillo: cada término financiero se explica con ejemplos.
@@ -23,7 +23,7 @@ npm run build    # genera dist/
 ```
 
 ## Decisiones técnicas
-- **Sin backend:** la app debe servir sin conexión y los datos financieros no salen del dispositivo. Por eso se publica como sitio estático.
+- **Backend mínimo:** los datos financieros no salen del dispositivo y la app funciona sin conexión. Supabase solo guarda el nombre de quien pide entrar y si fue aprobado.
 - **Cálculos separados** (`src/calc.ts`) y cubiertos con pruebas. El plan de deudas simula todas las deudas a la vez: la cuota liberada pasa a la siguiente solo cuando la anterior termina.
 - **Cambios en dos pasos:** llenar, Guardar y confirmar.
 

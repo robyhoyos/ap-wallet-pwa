@@ -4,6 +4,7 @@ import { anotarFijos, db } from './db'
 import { isoLocal } from './calc'
 import { Icono, Modal, type Dialogo, type NombreIcono } from './ui'
 import Login, { PALETAS } from './Login'
+import { Puerta } from './Acceso'
 import Inicio from './screens/Inicio'
 import Movimientos from './screens/Movimientos'
 import Deudas from './screens/Deudas'
@@ -25,7 +26,7 @@ const SECCIONES: Record<Seccion, { titulo: string; corto?: string; tabs: string[
   deudas: { titulo: 'Deudas', tabs: ['Mis deudas', 'Cómo salir', '¿Debo mucho?'], pantalla: Deudas },
   metas: { titulo: 'Metas', tabs: ['Mis metas'], pantalla: Metas },
   cita: { titulo: 'Reunión en familia', tabs: ['Acuerdos', 'Próxima reunión'], pantalla: Cita },
-  ajustes: { titulo: 'Ajustes', tabs: ['Copia de seguridad', 'Perfil'], pantalla: Ajustes }
+  ajustes: { titulo: 'Ajustes', tabs: ['Copia de seguridad', 'Perfil', 'Aprobar personas'], pantalla: Ajustes }
 }
 const GRUPOS: [string, Seccion[]][] = [['Día a día', ['inicio', 'mov']], ['Planear', ['deudas', 'metas']], ['Familia y cuenta', ['cita', 'ajustes']]]
 
@@ -69,7 +70,7 @@ export default function App() {
     <div className={`ap ${paleta}`}>
       {id === null
         ? <Login paleta={paleta} dentro={sesion} />
-        : <Panel key={id} id={id} paleta={paleta} setPaleta={setPaleta} salir={() => sesion(null)} />}
+        : <Puerta key={id} id={id} salir={() => sesion(null)}><Panel id={id} paleta={paleta} setPaleta={setPaleta} salir={() => sesion(null)} /></Puerta>}
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { PropsPantalla } from '../App'
 import { db, exportar, importar } from '../db'
 import { Card, Fila } from '../ui'
+import { Admin } from '../Acceso'
 
 export default function Ajustes({ datos, tab, abrir }: PropsPantalla) {
   const perfil = datos.perfil.id!
@@ -36,6 +37,8 @@ export default function Ajustes({ datos, tab, abrir }: PropsPantalla) {
     })
   })
 
+  if (tab === 2) return <Card titulo="Quién puede entrar" clase="ancho"><Admin /></Card>
+
   if (tab === 1) {
     return (
       <Card titulo={datos.perfil.nombre} clase="ancho">
@@ -47,7 +50,7 @@ export default function Ajustes({ datos, tab, abrir }: PropsPantalla) {
   }
 
   return (
-    <Card titulo="Tus datos" clase="ancho" ayuda="Todo vive en este navegador. Si borras los datos del navegador o cambias de celular se pierden: guarda una copia cada mes. El archivo no está cifrado.">
+    <Card titulo="Tus datos" clase="ancho" ayuda="Tus cuentas viven en este navegador. Si borras los datos del navegador o cambias de celular se pierden: guarda una copia cada mes. El archivo no está cifrado.">
       <span>Viven solo en este dispositivo.</span>
       <button className="pri" onClick={descargar}>Exportar copia</button>
       <button className="sec" onClick={() => archivo.current?.click()}>Restaurar desde archivo</button>
