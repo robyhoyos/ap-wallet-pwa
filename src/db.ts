@@ -49,7 +49,7 @@ export async function crearPerfil(nombre: string, pin: string, paleta: string) {
 
 export async function entrar(nombre: string, pin: string) {
   const p = await db.perfiles.filter((x) => x.nombre.toLowerCase() === nombre.toLowerCase()).first()
-  if (!p || p.pin !== (await hashPin(pin, p.sal))) throw new Error('Nombre o PIN incorrecto.')
+  if (!p || p.pin !== (await hashPin(pin, p.sal))) throw new Error('Nombre o clave incorrecta.')
   return p.id!
 }
 

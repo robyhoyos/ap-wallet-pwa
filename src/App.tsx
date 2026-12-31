@@ -68,7 +68,7 @@ export default function App() {
   return (
     <div className={`ap ${paleta}`}>
       {id === null
-        ? <Login paleta={paleta} setPaleta={setPaleta} dentro={sesion} />
+        ? <Login paleta={paleta} dentro={sesion} />
         : <Panel key={id} id={id} paleta={paleta} setPaleta={setPaleta} salir={() => sesion(null)} />}
     </div>
   )
@@ -102,7 +102,7 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
     <div className="app">
       {menu && <div className="cortina" onClick={() => setMenu(false)} />}
       <nav className={`lado ${menu ? 'abierto' : ''}`}>
-        <b className="marca display">AP Wallet</b>
+        <b className="marca display"><img src="/icon.svg" alt="" width="30" height="30" />AP Wallet</b>
         {GRUPOS.map(([nombre, items]) => (
           <div key={nombre} style={{ display: 'contents' }}>
             <button className="grupo" aria-expanded={!cerrados[nombre]} onClick={() => setCerrados({ ...cerrados, [nombre]: !cerrados[nombre] })}>

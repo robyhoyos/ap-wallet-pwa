@@ -9,7 +9,7 @@ Aplicación web (PWA) de finanzas familiares que **funciona sin internet**: los 
 - Deudas con plan **bola de nieve** o **avalancha**, abono extra y nivel de endeudamiento.
 - Metas de casa, carro, moto, lote, estudio, viaje e imprevistos, con fecha estimada.
 - Reunión en familia: acuerdos y próximas reuniones.
-- Perfiles con PIN, tres paletas, copia de seguridad (exportar y restaurar).
+- Perfiles con clave, tres paletas, copia de seguridad (exportar y restaurar).
 - Instalable en celular y computador.
 
 ## Tecnología
@@ -28,6 +28,6 @@ npm run build    # genera dist/
 - **Cambios en dos pasos:** llenar, Guardar y confirmar.
 
 ## Limitaciones
-- El PIN separa perfiles en el dispositivo, pero **no cifra** los datos ni la copia exportada.
+- La clave separa perfiles en el dispositivo, pero **no cifra** los datos ni la copia exportada.
 - Si se borran los datos del navegador se pierde la información: hay que exportar copias.
 - Las proyecciones son estimaciones; no incluyen seguros, rendimientos ni cambios de precio.

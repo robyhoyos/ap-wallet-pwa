@@ -39,7 +39,7 @@ export default function Ajustes({ datos, tab, abrir }: PropsPantalla) {
   if (tab === 1) {
     return (
       <Card titulo={datos.perfil.nombre} clase="ancho">
-        <Fila titulo="PIN" detalle="4 números" valor="••••" />
+        <Fila titulo="Clave" valor="••••" />
         <Fila titulo="Moneda" detalle="Peso colombiano" valor="COP" />
         <button className="sec" onClick={vaciar}>Borrar los datos de este perfil</button>
       </Card>
