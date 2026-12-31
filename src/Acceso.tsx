@@ -10,11 +10,12 @@ export function Puerta({ id, salir, children }: { id: number; salir: () => void;
   const [aviso, setAviso] = useState('')
   const [admin, setAdmin] = useState(false)
 
-  const revisar = useCallback(async () => {
+  const revisar = useCallback(async (tocado = false) => {
     setAviso('Revisando…')
     try {
       await pedirAcceso(id)
-      setAviso('')
+      // Si tocó el botón, se le responde para que vea que sí pasó algo.
+      setAviso(tocado ? `✓ Ya se envió la solicitud. Todavía falta que la aprueben (revisado a las ${new Date().toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}).` : '')
     } catch {
       setAviso('No hay conexión. Necesitas internet solo para que te aprueben.')
     }
@@ -27,12 +28,12 @@ export function Puerta({ id, salir, children }: { id: number; salir: () => void;
     <main className="espera">
       <div className="card">
         <img src="/icon.svg" alt="" width="64" height="64" />
-        {admin ? <Admin perfil={id} alCambiar={revisar} /> : (
+        {admin ? <Admin perfil={id} alCambiar={() => revisar()} /> : (
           <>
             <h1>{estado === 'rechazado' ? 'No te dieron entrada' : 'Falta que te aprueben'}</h1>
             <span className="mut">{estado === 'rechazado' ? 'Habla con el administrador de la app.' : 'Ya enviamos tu solicitud. Cuando el administrador diga que sí, toca "Revisar".'}</span>
-            {aviso && <span role="status">{aviso}</span>}
-            <button className="pri" onClick={revisar}>Revisar</button>
+            {aviso && estado !== 'rechazado' && <span role="status" className="nota">{aviso}</span>}
+            <button className="pri" onClick={() => revisar(true)}>Revisar</button>
           </>
         )}
         <button className="sec" onClick={() => setAdmin(!admin)}>{admin ? 'Volver' : 'Soy el dueño de la app'}</button>
