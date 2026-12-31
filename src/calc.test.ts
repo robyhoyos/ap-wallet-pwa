@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { duracion, fechaDelMes, mesesParaMeta, mesesPendientes, nivelEndeudamiento, ordenarDeudas, pesos, resumenMes, simularPlan, sumarMeses } from './calc'
+import { duracion, fechaDelMes, mesesParaMeta, mesesPendientes, nivelEndeudamiento, ordenarDeudas, pesos, resumenMes, simularPlan, sumarMeses, crearPlan, avancePlan } from './calc'
 
 const d = (nombre: string, saldo: number, cuota: number, tasa = 0) => ({ nombre, saldo, cuota, tasa })
 
@@ -53,4 +53,18 @@ describe('otros', () => {
     expect(duracion(14)).toBe('1 año y 2 meses')
   })
   it('formato en pesos', () => expect(pesos(3400000)).toBe('$3.400.000'))
+})
+
+describe('plan de cuotas', () => {
+  it('reparte lo que falta y marca según lo guardado', () => {
+    const p = crearPlan(6_000_000, 1_000_000, 20, 'mes')
+    expect(p.valor).toBe(250_000)
+    expect(avancePlan(p, 6_000_000, 1_000_000)).toEqual({ total: 20, hechas: 0, siguiente: 250_000 })
+    expect(avancePlan(p, 6_000_000, 1_600_000)).toEqual({ total: 20, hechas: 2, siguiente: 150_000 })
+    expect(avancePlan(p, 6_000_000, 6_000_000)).toEqual({ total: 20, hechas: 20, siguiente: 0 })
+  })
+  it('la última cuota es solo lo que falta', () => {
+    const p = crearPlan(1000, 0, 3, 'dia')
+    expect(avancePlan(p, 1000, 800)).toEqual({ total: 3, hechas: 2, siguiente: 200 })
+  })
 })

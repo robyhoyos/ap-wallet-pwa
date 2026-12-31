@@ -116,3 +116,24 @@ export function duracion(meses: number) {
   if (m || !a) partes.push(`${m} ${m === 1 ? 'mes' : 'meses'}`)
   return partes.join(' y ')
 }
+
+export type Cada = 'dia' | 'semana' | 'mes'
+export interface Plan { cuotas: number; cada: Cada; valor: number; inicial: number }
+/** Cuántas cuotas de cada tipo caben en un mes. */
+export const POR_MES: Record<Cada, number> = { dia: 30, semana: 52 / 12, mes: 1 }
+
+export function crearPlan(objetivo: number, ahorrado: number, cuotas: number, cada: Cada): Plan {
+  // Se redondea a la centena de arriba para que la cuota sea fácil de guardar.
+  const valor = Math.ceil((objetivo - ahorrado) / cuotas / 100) * 100
+  return { cuotas, cada, valor, inicial: ahorrado }
+}
+
+/** Las casillas salen de la plata guardada: borrar un abono las desmarca solas. */
+export function avancePlan(p: Plan, objetivo: number, ahorrado: number) {
+  const total = Math.max(1, Math.ceil((objetivo - p.inicial) / p.valor))
+  const puesto = Math.max(0, ahorrado - p.inicial)
+  const completa = ahorrado >= objetivo
+  const hechas = completa ? total : Math.min(total - 1, Math.floor(puesto / p.valor))
+  const siguiente = completa ? 0 : Math.min(objetivo - ahorrado, p.valor * (hechas + 1) - puesto)
+  return { total, hechas, siguiente }
+}

@@ -81,6 +81,21 @@ legend { padding: 0 0 8px; font-weight: 700 }
 .interruptor input::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s }
 .interruptor input:checked { background: var(--pri) }
 .interruptor input:checked::before { transform: translateX(20px) }
+.primero { order: -1 }
+.volver { justify-self: start }
+.centrada { align-items: center; text-align: center }
+.anillo { width: 150px; height: 150px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none }
+.anillo div { width: 118px; height: 118px; border-radius: 50%; background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 34px }
+.anillo b { font-size: 22px }
+.tres { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px }
+.tres button { border: 1px solid var(--line); border-radius: 14px; padding: 10px 4px; font-size: 13px }
+.tres button.sel { background: var(--soft); border-color: var(--pri) }
+.tres b { display: block; font-size: 15px }
+.cuotas { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 6px; max-height: 240px; overflow-y: auto }
+.cuotas i { height: 34px; border-radius: 8px; background: var(--line); color: var(--mut); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px }
+.cuotas i.s { background: var(--a2); color: #06251d; font-weight: 800; font-size: 15px }
+.cuotas i.sigue { box-shadow: inset 0 0 0 2px var(--pri); color: var(--ink) }
+.meta-fila { text-align: left; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); border-radius: 0; padding: 10px 0 0 }
 .guia { margin: 8px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px }
 .paso { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45 }
 .paso i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--pri); color: var(--on); font-style: normal; font-weight: 700; display: flex; align-items: center; justify-content: center }

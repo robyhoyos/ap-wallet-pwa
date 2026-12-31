@@ -1,11 +1,11 @@
 import Dexie, { type Table } from 'dexie'
-import { type Clase, fechaDelMes, isoLocal, mesDe, mesesPendientes, sumarMeses } from './calc'
+import { type Clase, fechaDelMes, isoLocal, mesDe, mesesPendientes, sumarMeses, type Plan } from './calc'
 
 export interface Perfil { id?: number; nombre: string; sal: string; pin: string; paleta: string }
 export interface Mov { id?: number; perfil: number; tipo: 'gasto' | 'ingreso'; desc: string; monto: number; fecha: string; clase: Clase; deudaId?: number; metaId?: number }
 export interface Fijo { id?: number; perfil: number; tipo: 'gasto' | 'ingreso'; desc: string; monto: number; dia: number; clase: Clase; desde: string; ultimo?: string }
 export interface Deuda { id?: number; perfil: number; nombre: string; saldo: number; cuota: number; tasa: number; dia: number }
-export interface Meta { id?: number; perfil: number; tipo: 'vivienda' | 'carro' | 'moto' | 'lote' | 'estudio' | 'viaje' | 'emergencia' | 'otra'; nombre: string; objetivo: number; ahorrado: number; aporte?: number }
+export interface Meta { id?: number; perfil: number; tipo: 'vivienda' | 'carro' | 'moto' | 'lote' | 'estudio' | 'viaje' | 'emergencia' | 'otra'; nombre: string; objetivo: number; ahorrado: number; aporte?: number; plan?: Plan }
 export interface Compromiso { id?: number; perfil: number; texto: string; quien: string; hecho: boolean }
 export interface Cita { id?: number; perfil: number; fecha: string; lugar: string; tema: string }
 
