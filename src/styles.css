@@ -1,0 +1,89 @@
+:root, .noche { --bg:#0A0B14; --card:#14162A; --ink:#F2F3FF; --mut:#A9ACCB; --line:#272A47; --pri:#9D90FF; --on:#0D0B24; --soft:#24234C; --hero:#5B48D9; --hink:#fff; --a2:#3DDCB1; --a3:#FFB454; --mal:#FF8A8A; color-scheme: dark }
+.nube { --bg:#F5F6FC; --card:#fff; --ink:#14162B; --mut:#565A78; --line:#E5E7F3; --pri:#4F46E5; --on:#fff; --soft:#ECEBFF; --hero:#3730A3; --hink:#fff; --a2:#0D9488; --a3:#D97706; --mal:#C62F2F; color-scheme: light }
+.lima { --bg:#0E0F10; --card:#191B1D; --ink:#F4F6EE; --mut:#A8AD9F; --line:#2D3032; --pri:#C6F24E; --on:#151A05; --soft:#2B331A; --hero:#C6F24E; --hink:#151A05; --a2:#5EEAD4; --a3:#FB923C; --mal:#FF8A8A; color-scheme: dark }
+
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--line) transparent }
+html, body, #root { margin: 0; height: 100% }
+.ap { height: 100%; height: 100dvh; background: var(--bg); color: var(--ink); font: 500 14px Manrope, sans-serif }
+h1, h2, .display { font-family: Sora, sans-serif; font-weight: 700; margin: 0 }
+h2 { font-size: 15px }
+button, input, select { font: inherit; color: inherit }
+button { cursor: pointer; border: 0; background: transparent; min-height: 44px; border-radius: 12px; transition: transform .15s, background .2s }
+button:hover { transform: translateY(-1px) }
+:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px }
+.pri { background: var(--pri); color: var(--on); font-weight: 700; padding: 0 18px }
+.sec { border: 1px solid var(--line); background: var(--card); padding: 0 14px; font-weight: 700 }
+.nav { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0 14px; color: var(--mut); white-space: nowrap }
+.sel { background: var(--soft); color: var(--ink); box-shadow: inset 0 0 0 1px var(--pri); font-weight: 700 }
+.icono { min-width: 40px; min-height: 40px; color: var(--mut) }
+input, select { height: 46px; width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 0 14px }
+input[type=range] { padding: 0; border: 0; accent-color: var(--pri) }
+label { display: flex; flex-direction: column; gap: 6px }
+.error { color: var(--mal) }
+.mut { color: var(--mut) }
+
+.login { display: flex; height: 100%; overflow-y: auto }
+.login-hero { flex: 1.1; background: var(--hero); color: var(--hink); padding: 64px; display: flex; flex-direction: column; justify-content: center; gap: 14px }
+.login-hero h1 { font-size: 46px; line-height: 1.15 }
+.login-ej { margin-top: 8px; max-width: 360px; background: rgba(255,255,255,.16); border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px }
+.login-form { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--bg) }
+.login-form form { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 14px }
+.segmento { display: flex; background: var(--line); border-radius: 14px; padding: 4px; gap: 4px }
+.segmento button { flex: 1; justify-content: center }
+.sw { width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; padding: 0 }
+.sw i { width: 24px; height: 24px; border-radius: 50% }
+
+.app { display: flex; height: 100% }
+.lado { width: 232px; flex: none; background: var(--card); border-right: 1px solid var(--line); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto }
+.lado .marca { font-size: 18px; color: var(--pri); padding: 0 14px 12px }
+.grupo { display: flex; justify-content: space-between; align-items: center; padding: 0 14px; font-weight: 700 }
+.centro { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.top { display: flex; align-items: center; gap: 10px; padding: 22px 22px 0; position: relative }
+.top h1 { flex: 1; font-size: 26px }
+.menu-user { position: absolute; right: 22px; top: 70px; z-index: 6; padding: 8px; width: 210px; display: flex; flex-direction: column }
+.tabs { display: flex; gap: 4px; padding: 14px 22px 0; overflow-x: auto; flex: none }
+.rejilla { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 22px 22px; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; align-content: start }
+.ancho { grid-column: 1 / -1 }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; animation: in .35s ease both }
+.card.hero { background: var(--hero); color: var(--hink); border-color: transparent }
+.card.hero .mut { color: inherit }
+.grande { font-size: 32px }
+.fila { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px }
+.fila > div { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.fila small { display: block; color: var(--mut); font-size: 12px }
+.entre { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden }
+.bar div { height: 8px; border-radius: 4px; background: var(--pri); transition: width .5s }
+.dona { width: 132px; height: 132px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center }
+.dona > div { width: 96px; height: 96px; border-radius: 50%; background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center }
+.columnas { display: flex; align-items: flex-end; gap: 10px; height: 132px }
+.columnas > div { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12px; color: var(--mut) }
+.columnas i { width: 100%; max-width: 34px; border-radius: 10px; background: var(--soft); min-height: 4px }
+.ayuda { align-self: flex-start; color: var(--mut); min-height: 32px; padding: 0 }
+.nota { background: var(--soft); color: var(--ink); border-radius: 12px; padding: 12px }
+.abajo { display: none }
+.velo { position: fixed; inset: 0; z-index: 8; background: rgba(5,6,15,.6); display: flex; align-items: center; justify-content: center; padding: 20px }
+.velo .card { width: 100%; max-width: 360px; max-height: 100%; overflow-y: auto }
+.cortina { display: none }
+
+@keyframes in { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none } button, .bar div { transition: none } }
+
+@media (max-width: 760px) {
+  .login { flex-direction: column }
+  .login-hero { flex: 1 0 auto; padding: 24px 24px 48px }
+  .login-hero h1 { font-size: 28px }
+  .login-form { flex: none; margin-top: -24px; border-radius: 28px 28px 0 0; padding: 20px 24px max(20px, env(safe-area-inset-bottom)) }
+  .lado { position: fixed; z-index: 7; top: 0; bottom: 0; left: 0; transform: translateX(-100%); visibility: hidden; transition: transform .2s, visibility .2s }
+  .lado.abierto { transform: none; visibility: visible }
+  .cortina { display: block; position: fixed; inset: 0; z-index: 6; background: rgba(5,6,15,.55) }
+  .top { padding: 14px 14px 0 }
+  .top h1 { font-size: 18px }
+  .menu-user { right: 14px; top: 62px }
+  .tabs { padding: 14px 14px 0 }
+  .rejilla { padding: 14px; grid-template-columns: minmax(0,1fr) }
+  .abajo { display: flex; background: var(--card); border-top: 1px solid var(--line); padding: 6px 8px max(10px, env(safe-area-inset-bottom)); gap: 4px }
+  .abajo button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; padding: 4px }
+}
+.solo-movil { display: none }
+@media (max-width: 760px) { .solo-movil { display: block } }
