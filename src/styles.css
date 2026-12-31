@@ -89,7 +89,24 @@ legend { padding: 0 0 8px; font-weight: 700 }
 .cortina { display: none }
 
 @keyframes in { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
-@media (prefers-reduced-motion: reduce) { .card { animation: none } button, .bar div { transition: none } }
+button:active { transform: scale(.95) }
+.rejilla.desde-der { animation: der .28s ease both }
+.rejilla.desde-izq { animation: izq .28s ease both }
+.card:nth-child(2) { animation-delay: .06s }
+.card:nth-child(3) { animation-delay: .12s }
+.card:nth-child(n+4) { animation-delay: .18s }
+.velo { animation: aparecer .2s both }
+.velo .card { animation: subir .25s ease both }
+.bar div { animation: llenar .7s ease both; transform-origin: left }
+.columnas i { animation: crecer .6s ease both; transform-origin: bottom }
+.listo { position: fixed; z-index: 9; top: 18px; left: 50%; translate: -50% 0; background: var(--a2); color: #06251d; font-weight: 700; padding: 10px 20px; border-radius: 24px; animation: subir .25s ease both; pointer-events: none }
+@keyframes der { from { opacity: 0; transform: translateX(40px) } to { opacity: 1; transform: none } }
+@keyframes izq { from { opacity: 0; transform: translateX(-40px) } to { opacity: 1; transform: none } }
+@keyframes aparecer { from { opacity: 0 } }
+@keyframes subir { from { opacity: 0; transform: translateY(24px) scale(.96) } }
+@keyframes llenar { from { transform: scaleX(0) } }
+@keyframes crecer { from { transform: scaleY(0) } }
+@media (prefers-reduced-motion: reduce) { .card, .rejilla, .velo, .listo, .bar div, .columnas i { animation: none !important } button, .bar div, .abajo { transition: none !important } }
 
 @media (max-width: 760px) {
   .lado { position: fixed; z-index: 7; top: 0; bottom: 0; left: 0; transform: translateX(-100%); visibility: hidden; transition: transform .2s, visibility .2s }
@@ -99,9 +116,12 @@ legend { padding: 0 0 8px; font-weight: 700 }
   .top h1 { font-size: 18px }
   .menu-user { right: 14px; top: 62px }
   .tabs { padding: 14px 14px 0 }
-  .rejilla { padding: 14px; grid-template-columns: minmax(0,1fr) }
-  .abajo { display: flex; background: var(--card); border-top: 1px solid var(--line); padding: 6px 8px max(10px, env(safe-area-inset-bottom)); gap: 4px }
+  .app { overflow: hidden }
+  .centro { position: relative; touch-action: pan-y }
+  .rejilla { padding: 14px 14px 88px; grid-template-columns: minmax(0,1fr); overscroll-behavior: contain }
+  .abajo { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; transition: transform .25s; display: flex; background: var(--card); border-top: 1px solid var(--line); padding: 6px 8px max(10px, env(safe-area-inset-bottom)); gap: 4px }
   .abajo button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; padding: 4px }
+  .abajo.oculta { transform: translateY(100%) }
 }
 .solo-movil { display: none }
 @media (max-width: 760px) { .solo-movil { display: block } }

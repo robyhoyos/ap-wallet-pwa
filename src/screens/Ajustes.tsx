@@ -52,7 +52,7 @@ export default function Ajustes({ datos, tab, abrir }: PropsPantalla) {
   return (
     <Card titulo="Tus datos" clase="ancho" ayuda="Tus cuentas viven en este navegador. Si borras los datos del navegador o cambias de celular se pierden: guarda una copia cada mes. El archivo no está cifrado.">
       <span>Viven solo en este dispositivo.</span>
-      <button className="pri" onClick={descargar}>Exportar copia</button>
+      <button className="pri" onClick={() => abrir({ titulo: 'Exportar copia', resumen: () => '¿Descargar una copia de tus datos?', confirmar: descargar })}>Exportar copia</button>
       <button className="sec" onClick={() => archivo.current?.click()}>Restaurar desde archivo</button>
       <input ref={archivo} type="file" accept="application/json" hidden onChange={(e) => { restaurar(e.target.files?.[0]); e.target.value = '' }} />
       {aviso && <span role="status">{aviso}</span>}

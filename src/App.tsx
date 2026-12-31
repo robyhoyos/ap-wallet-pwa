@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { anotarFijos, db } from './db'
 import { isoLocal } from './calc'
@@ -28,6 +28,7 @@ const SECCIONES: Record<Seccion, { titulo: string; corto?: string; tabs: string[
   cita: { titulo: 'Reunión en familia', tabs: ['Acuerdos', 'Próxima reunión'], pantalla: Cita },
   ajustes: { titulo: 'Ajustes', tabs: ['Copia de seguridad', 'Perfil', 'Aprobar personas'], pantalla: Ajustes }
 }
+const ORDEN = Object.keys(SECCIONES) as Seccion[]
 const GRUPOS: [string, Seccion[]][] = [['Día a día', ['inicio', 'mov']], ['Planear', ['deudas', 'metas']], ['Familia y cuenta', ['cita', 'ajustes']]]
 
 function leer(almacen: () => Storage, clave: string) {
@@ -83,6 +84,17 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
   const [usuario, setUsuario] = useState(false)
   const [cerrados, setCerrados] = useState<Record<string, boolean>>({})
   const [dialogo, setDialogo] = useState<Dialogo | null>(null)
+  const [listo, setListo] = useState(0)
+  const [barra, setBarra] = useState(true)
+  const [lado, setLado] = useState('')
+  const dedo = useRef<{ x: number; y: number } | null>(null)
+  const scroll = useRef(0)
+
+  useEffect(() => {
+    if (!listo) return
+    const t = setTimeout(() => setListo(0), 1600)
+    return () => clearTimeout(t)
+  }, [listo])
 
   useEffect(() => {
     const anotar = () => { anotarFijos(id).catch(console.error) }
@@ -94,13 +106,45 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
   useEffect(() => { if (datos && !datos.perfil) salir() }, [datos, salir])
 
   if (!datos?.perfil) return null
-  const ir = (s: Seccion, t = 0) => { setSec(s); setTab(t); setMenu(false); setUsuario(false) }
+  const ir = (s: Seccion, t = 0) => {
+    setLado(ORDEN.indexOf(s) < ORDEN.indexOf(sec) ? 'desde-izq' : s === sec ? '' : 'desde-der')
+    setSec(s); setTab(t); setMenu(false); setUsuario(false); setBarra(true); scroll.current = 0
+  }
+  // Toda acción pide confirmación y avisa cuando queda hecha.
+  const abrir = (d: Dialogo) => setDialogo({ ...d, confirmar: async (v) => { await d.confirmar(v); setListo(Date.now()) } })
+  const preguntar = (titulo: string, texto: string, accion: () => unknown) => { setMenu(false); setUsuario(false); abrir({ titulo, resumen: () => texto, confirmar: accion }) }
+  const cerrarSesion = () => preguntar('Cerrar sesión', '¿Quieres salir de tu perfil?', salir)
+
+  const tocar = (e: React.TouchEvent) => {
+    const el = e.target as HTMLElement
+    // No robar el gesto a la bolita, las pestañas ni las casillas de escribir.
+    dedo.current = dialogo || el.closest('input, select, .tabs') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }
+  }
+  const soltar = (e: React.TouchEvent) => {
+    const i = dedo.current
+    dedo.current = null
+    if (!i || window.innerWidth > 760) return
+    const dx = e.changedTouches[0].clientX - i.x
+    const dy = e.changedTouches[0].clientY - i.y
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    if (menu) { if (dx < 0) setMenu(false); return }
+    const n = ORDEN.indexOf(sec)
+    if (dx > 0 && (n === 0 || i.x < 50)) setMenu(true)
+    else { const otra = ORDEN[n + (dx < 0 ? 1 : -1)]; if (otra) ir(otra) }
+  }
+  const rodar = (e: React.UIEvent<HTMLElement>) => {
+    const { scrollTop: y, scrollHeight, clientHeight } = e.currentTarget
+    if (y < 10 || y + clientHeight > scrollHeight - 10) setBarra(true)
+    else if (Math.abs(y - scroll.current) > 8) setBarra(y < scroll.current)
+    else return
+    scroll.current = y
+  }
   const actual = SECCIONES[sec]
   const Pantalla = actual.pantalla
   const siguiente = PALETAS[(PALETAS.findIndex((p) => p[0] === paleta) + 1) % PALETAS.length][0]
 
   return (
-    <div className="app">
+    <div className="app" onTouchStart={tocar} onTouchEnd={soltar}>
       {menu && <div className="cortina" onClick={() => setMenu(false)} />}
       <nav className={`lado ${menu ? 'abierto' : ''}`}>
         <b className="marca display"><img src="/icon.svg" alt="" width="30" height="30" />AP Wallet</b>
@@ -115,37 +159,38 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
           </div>
         ))}
         <span style={{ flex: 1 }} />
-        <button className="nav" onClick={salir}>Cerrar sesión</button>
+        <button className="nav" onClick={cerrarSesion}>Cerrar sesión</button>
       </nav>
 
       <div className="centro">
         <header className="top">
           <button className="sec solo-movil" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icono n="menu" /></button>
           <h1>{actual.titulo}</h1>
-          <button className="sec" aria-label="Cambiar color" onClick={() => setPaleta(siguiente)}><span style={{ display: 'block', width: 18, height: 18, borderRadius: '50%', background: 'var(--pri)' }} /></button>
+          <button className="sec" aria-label="Cambiar color" onClick={() => preguntar('Cambiar color', `¿Cambiar al color ${PALETAS.find((p) => p[0] === siguiente)![1]}?`, () => setPaleta(siguiente))}><span style={{ display: 'block', width: 18, height: 18, borderRadius: '50%', background: 'var(--pri)' }} /></button>
           <button className="sec" aria-expanded={usuario} onClick={() => setUsuario(!usuario)}>{datos.perfil.nombre} ▾</button>
           {usuario && (
             <div className="card menu-user">
               <button className="nav" onClick={() => ir('ajustes')}>Copia de seguridad</button>
-              <button className="nav" onClick={salir}>Cambiar de perfil</button>
+              <button className="nav" onClick={cerrarSesion}>Cambiar de perfil</button>
             </div>
           )}
         </header>
         <div className="tabs" role="tablist">
           {actual.tabs.length > 1 && actual.tabs.map((n, i) => (
-            <button key={n} role="tab" aria-selected={i === tab} className={`nav ${i === tab ? 'sel' : ''}`} onClick={() => setTab(i)}>{n}</button>
+            <button key={n} role="tab" aria-selected={i === tab} className={`nav ${i === tab ? 'sel' : ''}`} onClick={() => { setLado(i < tab ? 'desde-izq' : 'desde-der'); setTab(i); setBarra(true) }}>{n}</button>
           ))}
         </div>
-        <main className="rejilla" key={sec + tab}>
-          <Pantalla datos={datos as Datos} tab={tab} abrir={setDialogo} ir={ir} />
+        <main className={`rejilla ${lado}`} key={sec + tab} onScroll={rodar}>
+          <Pantalla datos={datos as Datos} tab={tab} abrir={abrir} ir={ir} />
         </main>
-        <nav className="abajo">
+        <nav className={`abajo ${barra ? '' : 'oculta'}`}>
           {(['inicio', 'mov', 'deudas', 'metas'] as const).map((s) => (
             <button key={s} className={`nav ${s === sec ? 'sel' : ''}`} onClick={() => ir(s)}><Icono n={s} />{SECCIONES[s].corto ?? SECCIONES[s].titulo}</button>
           ))}
         </nav>
       </div>
       {dialogo && <Modal d={dialogo} cerrar={() => setDialogo(null)} />}
+      {listo > 0 && <div key={listo} className="listo" role="status">✓ Listo</div>}
     </div>
   )
 }
