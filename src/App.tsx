@@ -5,6 +5,7 @@ import { isoLocal } from './calc'
 import { Icono, Modal, type Dialogo, type NombreIcono } from './ui'
 import Login, { PALETAS } from './Login'
 import { Puerta } from './Acceso'
+import { olvidarPase } from './acceso'
 import Inicio from './screens/Inicio'
 import Movimientos from './screens/Movimientos'
 import Deudas from './screens/Deudas'
@@ -112,7 +113,7 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
   // Toda acción pide confirmación y avisa cuando queda hecha.
   const abrir = (d: Dialogo) => setDialogo({ ...d, confirmar: async (v) => { await d.confirmar(v); setListo(Date.now()) } })
   const preguntar = (titulo: string, texto: string, accion: () => unknown) => { setMenu(false); abrir({ titulo, resumen: () => texto, confirmar: accion }) }
-  const cerrarSesion = () => preguntar('Cerrar sesión', '¿Quieres salir de tu perfil?', salir)
+  const cerrarSesion = () => preguntar('Cerrar sesión', '¿Quieres salir de tu perfil?', () => { olvidarPase(); salir() })
 
   const tocar = (e: React.TouchEvent) => {
     const el = e.target as HTMLElement
@@ -139,6 +140,8 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
     scroll.current = y
   }
   const actual = SECCIONES[sec]
+  // "Aprobar personas" solo existe para el dueño.
+  const tabs = actual.tabs.filter((t) => t !== 'Aprobar personas' || datos.perfil!.dueno)
   const Pantalla = actual.pantalla
   const siguiente = PALETAS[(PALETAS.findIndex((p) => p[0] === paleta) + 1) % PALETAS.length][0]
 
@@ -159,7 +162,7 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
           </div>
         ))}
         <span style={{ flex: 1 }} />
-        <button className="nav" onClick={() => ir('ajustes', 2)}><Icono n="ajustes" />Aprobar personas</button>
+        {datos.perfil.dueno && <button className="nav" onClick={() => ir('ajustes', 2)}><Icono n="ajustes" />Aprobar personas</button>}
         <button className="nav" onClick={cerrarSesion}>Cerrar sesión</button>
       </nav>
 
@@ -170,7 +173,7 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
           <button className="sec" aria-label="Cambiar color" onClick={() => preguntar('Cambiar color', `¿Cambiar al color ${PALETAS.find((p) => p[0] === siguiente)![1]}?`, () => setPaleta(siguiente))}><span style={{ display: 'block', width: 18, height: 18, borderRadius: '50%', background: 'var(--pri)' }} /></button>
         </header>
         <div className="tabs" role="tablist">
-          {actual.tabs.length > 1 && actual.tabs.map((n, i) => (
+          {tabs.length > 1 && tabs.map((n, i) => (
             <button key={n} role="tab" aria-selected={i === tab} className={`nav ${i === tab ? 'sel' : ''}`} onClick={() => { setLado(i < tab ? 'desde-izq' : 'desde-der'); setTab(i); setBarra(true) }}>{n}</button>
           ))}
         </div>

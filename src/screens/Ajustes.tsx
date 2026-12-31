@@ -49,7 +49,7 @@ export default function Ajustes({ datos, tab, abrir }: PropsPantalla) {
     }
   })
 
-  if (tab === 2) return <Card titulo="Quién puede entrar" clase="ancho"><Admin /></Card>
+  if (tab === 2 && datos.perfil.dueno) return <Card titulo="Quién puede entrar" clase="ancho"><Admin correo={datos.perfil.nombre} /></Card>
 
   if (tab === 1) {
     return (

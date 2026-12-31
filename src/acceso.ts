@@ -1,4 +1,4 @@
-import { db, type Perfil } from './db'
+import { crearPerfil, db, type Perfil } from './db'
 
 // Aprobación de personas. La clave publicable es pública por diseño: la base solo deja
 // pedir acceso, y ver o aprobar solicitudes exige la cuenta del administrador.
@@ -49,22 +49,42 @@ export async function pedirAcceso(id: number): Promise<Estado> {
   return estado
 }
 
-/** Entra como dueño. Si se indica un perfil, ese queda aprobado. */
-export async function entrarAdmin(email: string, password: string, id?: number): Promise<string> {
+// Huella del correo del dueño: solo ese correo se consulta en internet, y el correo no queda en el código.
+const HUELLA_DUENO = 'd0b0be0fec6e4e7fd50115be5f27cbba8d69ec7904f1686cf8c1788334348ff8'
+async function esCorreoDueno(correo: string) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(correo.toLowerCase()))
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('') === HUELLA_DUENO
+}
+
+// Solo en memoria: al cerrar la app se olvida.
+let tokenDueno = ''
+export const pase = () => tokenDueno
+export const olvidarPase = () => { tokenDueno = '' }
+
+/** Comprueba la cuenta del dueño en el servidor. */
+export async function entrarAdmin(email: string, password: string): Promise<string> {
   try {
     const token: string = (await enviar('/auth/v1/token?grant_type=password', { email, password })).access_token
-    if (id !== undefined) {
-      const p = await ficha(id)
-      await enviar('/rest/v1/rpc/apwallet_aprobarme', { p_dispositivo: p.llave, p_nombre: p.nombre.slice(0, 30) }, token)
-      await db.perfiles.update(id, { acceso: 'aprobado' })
-    }
-    return token
+    await enviar('/rest/v1/rpc/apwallet_lista', {}, token)
+    return (tokenDueno = token)
   } catch (e) {
     const m = e instanceof Error ? e.message : ''
     if (e instanceof TypeError) throw new Error('No hay internet. Conéctate e inténtalo otra vez.')
     if (/invalid login/i.test(m)) throw new Error('El correo o la contraseña no coinciden con los de Ransound.')
     throw new Error(m || 'No se pudo entrar.')
   }
+}
+
+/** Si el nombre es el correo del dueño y el servidor lo confirma, abre su perfil como dueño. Si no, devuelve null. */
+export async function entrarDueno(correo: string, clave: string, paleta: string): Promise<number | null> {
+  if (!(await esCorreoDueno(correo))) return null
+  let token: string
+  try { token = await entrarAdmin(correo, clave) } catch { return null }
+  const id = (await db.perfiles.where('nombre').equalsIgnoreCase(correo).first())?.id ?? (await crearPerfil(correo, clave, paleta))
+  const p = await ficha(id)
+  await enviar('/rest/v1/rpc/apwallet_aprobarme', { p_dispositivo: p.llave, p_nombre: p.nombre }, token)
+  await db.perfiles.update(id, { dueno: true, acceso: 'aprobado' })
+  return id
 }
 export const listar = (token: string): Promise<Solicitud[]> => enviar('/rest/v1/rpc/apwallet_lista', {}, token)
 export const decidir = (token: string, id: number, estado: Estado) => enviar('/rest/v1/rpc/apwallet_decidir', { p_id: id, p_estado: estado }, token)

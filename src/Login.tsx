@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { crearPerfil, db, entrar } from './db'
+import { entrarDueno } from './acceso'
 
 export const PALETAS = [['noche', 'Noche violeta', '#8B7CFF'], ['nube', 'Nube índigo', '#4F46E5'], ['lima', 'Grafito lima', '#C6F24E']] as const
 
@@ -22,7 +23,8 @@ export default function Login({ paleta, dentro }: { paleta: string; dentro: (id:
     if (!nombre.trim()) return setError('Escribe el nombre del perfil.')
     if (clave.length < 4) return setError('La clave debe tener mínimo 4 caracteres.')
     try {
-      dentro(crear ? await crearPerfil(nombre.trim(), clave, paleta) : await entrar(nombre.trim(), clave))
+      const dueno = await entrarDueno(nombre.trim(), clave, paleta)
+      dentro(dueno ?? (crear ? await crearPerfil(nombre.trim(), clave, paleta) : await entrar(nombre.trim(), clave)))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo entrar.')
     }
