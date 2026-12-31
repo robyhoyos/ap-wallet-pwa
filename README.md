@@ -12,6 +12,19 @@ Aplicación web (PWA) de finanzas familiares que **funciona sin internet**: los 
 - Perfiles con clave, tres paletas, copia de seguridad (exportar y restaurar).
 - Instalable en celular y computador.
 
+## Arquitectura
+
+```mermaid
+flowchart LR
+  subgraph Dispositivo
+    UI[React + TypeScript] --> C[Cálculos<br/>calc.ts con pruebas]
+    UI --> DB[(IndexedDB<br/>Dexie)]
+    SW[Service Worker<br/>sin internet] --> UI
+  end
+  UI -- solo la solicitud de ingreso --> S[(Supabase<br/>aprobación de personas)]
+  R[Render] --> SW
+```
+
 ## Tecnología
 React · TypeScript · Vite · Dexie (IndexedDB) · vite-plugin-pwa · Vitest
 
