@@ -3,8 +3,8 @@
 .lima { --bg:#0E0F10; --card:#191B1D; --ink:#F4F6EE; --mut:#A8AD9F; --line:#2D3032; --pri:#C6F24E; --on:#151A05; --soft:#2B331A; --hero:#C6F24E; --hink:#151A05; --a2:#5EEAD4; --a3:#FB923C; --mal:#FF8A8A; color-scheme: dark }
 
 * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--line) transparent }
-html, body, #root { margin: 0; height: 100% }
-.ap { height: 100%; height: 100dvh; background: var(--bg); color: var(--ink); font: 500 14px Manrope, sans-serif }
+html, body, #root { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none }
+.ap { position: fixed; inset: 0; background: var(--bg); color: var(--ink); font: 500 14px Manrope, sans-serif }
 h1, h2, .display { font-family: Sora, sans-serif; font-weight: 700; margin: 0 }
 h2 { font-size: 15px }
 button, input, select { font: inherit; color: inherit }
@@ -46,7 +46,8 @@ label { display: flex; flex-direction: column; gap: 6px }
 .grupo { display: flex; justify-content: space-between; align-items: center; padding: 0 14px; font-weight: 700 }
 .centro { flex: 1; min-width: 0; display: flex; flex-direction: column }
 .top { display: flex; align-items: center; gap: 10px; padding: 22px 22px 0; position: relative }
-.top h1 { flex: 1; font-size: 26px }
+.top h1 { flex: 1; min-width: 0; font-size: 26px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.top .usuario { max-width: 38%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 .menu-user { position: absolute; right: 22px; top: 70px; z-index: 6; padding: 8px; width: 210px; display: flex; flex-direction: column }
 .tabs { display: flex; gap: 4px; padding: 14px 22px 0; overflow-x: auto; flex: none }
 .rejilla { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 22px 22px; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; align-content: start }
@@ -116,8 +117,9 @@ button:active { transform: scale(.95) }
   .top h1 { font-size: 18px }
   .menu-user { right: 14px; top: 62px }
   .tabs { padding: 14px 14px 0 }
-  .app { overflow: hidden }
+  .app, .centro { overflow: hidden; overflow: clip }
   .centro { position: relative; touch-action: pan-y }
+  .top, .tabs { flex: none }
   .rejilla { padding: 14px 14px 88px; grid-template-columns: minmax(0,1fr); overscroll-behavior: contain }
   .abajo { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; transition: transform .25s; display: flex; background: var(--card); border-top: 1px solid var(--line); padding: 6px 8px max(10px, env(safe-area-inset-bottom)); gap: 4px }
   .abajo button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; padding: 4px }

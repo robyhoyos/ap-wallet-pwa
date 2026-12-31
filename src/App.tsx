@@ -167,9 +167,11 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
           <button className="sec solo-movil" onClick={() => setMenu(true)} aria-label="Abrir menú"><Icono n="menu" /></button>
           <h1>{actual.titulo}</h1>
           <button className="sec" aria-label="Cambiar color" onClick={() => preguntar('Cambiar color', `¿Cambiar al color ${PALETAS.find((p) => p[0] === siguiente)![1]}?`, () => setPaleta(siguiente))}><span style={{ display: 'block', width: 18, height: 18, borderRadius: '50%', background: 'var(--pri)' }} /></button>
-          <button className="sec" aria-expanded={usuario} onClick={() => setUsuario(!usuario)}>{datos.perfil.nombre} ▾</button>
+          <button className="sec usuario" aria-expanded={usuario} onClick={() => setUsuario(!usuario)}>{datos.perfil.nombre.split('@')[0]} ▾</button>
           {usuario && (
             <div className="card menu-user">
+              <button className="nav" onClick={() => ir('ajustes', 2)}>Aprobar personas</button>
+              <button className="nav" onClick={() => ir('ajustes', 1)}>Cambiar mi nombre</button>
               <button className="nav" onClick={() => ir('ajustes')}>Copia de seguridad</button>
               <button className="nav" onClick={cerrarSesion}>Cambiar de perfil</button>
             </div>

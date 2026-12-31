@@ -37,11 +37,25 @@ export default function Ajustes({ datos, tab, abrir }: PropsPantalla) {
     })
   })
 
+  const cambiarNombre = () => abrir({
+    titulo: 'Cambiar mi nombre',
+    campos: [{ id: 'nombre', nombre: 'Nombre nuevo', valor: datos.perfil.nombre }],
+    resumen: (v) => `¿Cambiar tu nombre a "${v.nombre.trim()}"? Con ese nombre iniciarás sesión.`,
+    confirmar: async (v) => {
+      const nombre = v.nombre.trim().slice(0, 30)
+      const otro = await db.perfiles.where('nombre').equalsIgnoreCase(nombre).first()
+      if (otro && otro.id !== perfil) throw new Error('Ya hay un perfil con ese nombre.')
+      await db.perfiles.update(perfil, { nombre })
+    }
+  })
+
   if (tab === 2) return <Card titulo="Quién puede entrar" clase="ancho"><Admin /></Card>
 
   if (tab === 1) {
     return (
       <Card titulo={datos.perfil.nombre} clase="ancho">
+        <Fila titulo="Nombre" detalle="Con este nombre inicias sesión" valor={datos.perfil.nombre} />
+        <button className="pri" onClick={cambiarNombre}>Cambiar mi nombre</button>
         <Fila titulo="Clave" valor="••••" />
         <Fila titulo="Moneda" detalle="Peso colombiano" valor="COP" />
         <button className="sec" onClick={vaciar}>Borrar los datos de este perfil</button>
