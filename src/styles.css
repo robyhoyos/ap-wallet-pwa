@@ -130,7 +130,8 @@ button:active { transform: scale(.95) }
   .cortina { display: block; position: fixed; inset: 0; z-index: 6; background: rgba(5,6,15,.55) }
   .top { padding: 14px 14px 0 }
   .top h1 { font-size: 18px }
-    .tabs { padding: 14px 14px 0 }
+  .tabs { padding: 14px 14px 0; overflow: hidden }
+  .tabs .nav { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center; white-space: normal; line-height: 1.2; padding: 6px 4px; font-size: 13px }
   .app, .centro { overflow: hidden; overflow: clip }
   .centro { position: relative; touch-action: pan-y }
   .top, .tabs { flex: none }
