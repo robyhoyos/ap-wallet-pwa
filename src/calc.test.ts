@@ -86,4 +86,10 @@ describe('cuotas de deudas', () => {
   it('a una deuda antigua le pone la próxima fecha sin atrasarla', () => {
     expect(primeraFecha(10, '2026-12-31', false)).toBe('2027-01-10')
   })
+  it('si abona de más, descuenta cuotas y solo una queda distinta', () => {
+    const quedan = cuotasDeuda({ ...d, saldo: 880_000 }).filter((c) => !c.pagada)
+    expect(quedan).toHaveLength(18)
+    expect(quedan[0].falta).toBe(30_000)
+    expect(quedan.slice(1).every((c) => c.falta === 50_000)).toBe(true)
+  })
 })

@@ -152,10 +152,15 @@ export default function Deudas({ datos, tab, abrir }: PropsPantalla) {
 export const dialogoPago = (d: Deuda, monto: number, hoy: string): Dialogo => ({
   titulo: `Pagar ${d.nombre}`,
   campos: [
-    { id: 'monto', nombre: '¿Cuánto pagaste?', tipo: 'monto', valor: Math.min(monto, d.saldo) },
+    { id: 'monto', nombre: '¿Cuánto pagaste? (puede ser más que la cuota)', tipo: 'monto', valor: Math.min(monto, d.saldo) },
     { id: 'fecha', nombre: 'Fecha', tipo: 'fecha', valor: hoy }
   ],
-  resumen: (v) => `¿Registrar pago de ${pesos(Math.min(Number(v.monto), d.saldo))}? Lo que debes bajará y se anotará como gasto.`,
+  resumen: (v) => {
+    const pago = Math.min(Number(v.monto), d.saldo)
+    const quedan = d.inicio ? cuotasDeuda({ ...(d as DeudaPlan), saldo: d.saldo - pago }).filter((c) => !c.pagada) : []
+    const despues = !d.inicio ? '' : !quedan.length ? ' ¡Con esto terminas la deuda!' : ` Te quedarán ${quedan.length} ${quedan.length === 1 ? 'cuota' : 'cuotas'}; la que sigue es de ${pesos(quedan[0].falta)}.`
+    return `¿Registrar pago de ${pesos(pago)}? Se anotará como gasto.${despues}`
+  },
   confirmar: (v) => pagarDeuda(d, Number(v.monto), v.fecha)
 })
 
@@ -179,7 +184,8 @@ function DeudaCuotas({ d, hoy, pagar, editar, borrar }: { d: Deuda; hoy: string;
         <div className="fila" key={c.numero}>
           <div>
             <b>Cuota {c.numero}</b>
-            <small>{fechaLarga(c.fecha)} · {pesos(c.monto)}</small>
+            <small>{fechaLarga(c.fecha)} · <b>{pesos(c.pagada ? c.monto : c.falta)}</b></small>
+            {!c.pagada && c.falta < c.monto && <small>Ya le abonaste {pesos(c.monto - c.falta)}</small>}
             {!c.pagada && c.fecha < hoy && <small className="error">Atrasada</small>}
           </div>
           {c.pagada ? <span>✓ Pagada</span> : c === siguiente ? <button className="pri" onClick={() => pagar(c.falta)}>Pagar</button> : <span className="mut">Falta</span>}
