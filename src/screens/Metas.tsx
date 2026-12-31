@@ -15,6 +15,8 @@ export default function Metas({ datos, abrir }: PropsPantalla) {
   const [tipo, setTipo] = useState<Meta['tipo']>('vivienda')
   const [form, setForm] = useState({ nombre: '', objetivo: '', ahorrado: '', aporte: '' })
   const [aviso, setAviso] = useState('')
+  const [guia, setGuia] = useState<boolean | null>(null)
+  const verGuia = guia ?? !metas.length
   const [, etiqueta, tu] = TIPOS.find((t) => t[0] === tipo)!
   const objetivo = Number(form.objetivo)
   const aporte = Number(form.aporte)
@@ -64,6 +66,21 @@ export default function Metas({ datos, abrir }: PropsPantalla) {
   return (
     <>
       <Card titulo="¿Para qué quieres ahorrar?">
+        <button type="button" className="ayuda" aria-expanded={verGuia} onClick={() => setGuia(!verGuia)}>¿Cómo funciona? {verGuia ? '−' : '+'}</button>
+        {verGuia && (
+          <div className="nota">
+            Aquí anotas algo que quieres comprar o lograr, y ves cuánto te falta. Es como una alcancía con un dibujo que se va llenando.
+            <ol className="guia">
+              <li><b>Toca</b> lo que quieres: casa, moto, viaje…</li>
+              <li>Escribe <b>cuánto cuesta</b>. Si ya tienes algo, ponlo también.</li>
+              <li>Si puedes, di cuánto guardarías al mes. <b>No es obligatorio.</b></li>
+              <li>Toca <b>Guardar</b> y confirma. Tu meta aparece abajo, en "Tus metas".</li>
+              <li>Cada vez que apartes plata, así sea poquita, toca <b>+ Guardar plata</b>. La barra se llena.</li>
+            </ol>
+            Ejemplo: un viaje de $1.200.000 guardando $100.000 al mes se logra en 12 meses.<br />
+            <b>Ojo:</b> la app no guarda tu dinero, solo lo anota. La plata la guardas tú.
+          </div>
+        )}
         <span className="mut">Toca una opción. Puedes tener varias.</span>
         <div className="metas-op">
           {TIPOS.map(([id, nombre]) => (
@@ -77,7 +94,7 @@ export default function Metas({ datos, abrir }: PropsPantalla) {
         {tipo === 'otra' && <label>¿Cómo se llama?<input value={form.nombre} placeholder="Ej: Computador" onChange={escribir('nombre', false)} /></label>}
         <label>{tipo === 'vivienda' ? '¿Cuánto es la cuota inicial?' : '¿Cuánto cuesta?'}<input value={form.objetivo} inputMode="numeric" onChange={escribir('objetivo')} />{enPesos(form.objetivo)}</label>
         <label>¿Ya tienes algo guardado?<input value={form.ahorrado} inputMode="numeric" placeholder="0" onChange={escribir('ahorrado')} />{enPesos(form.ahorrado)}</label>
-        <label>¿Cuánto puedes guardar al mes?<input value={form.aporte} inputMode="numeric" onChange={escribir('aporte')} />{enPesos(form.aporte)}</label>
+        <label>¿Cuánto puedes guardar al mes? (si quieres)<input value={form.aporte} inputMode="numeric" onChange={escribir('aporte')} />{enPesos(form.aporte)}</label>
         {objetivo > 0 && aporte > 0 && falta > 0 && <div className="nota">Si guardas <b>{pesos(aporte)}</b> cada mes, tendrás {tu} en <b>{cuando(falta)}</b>.</div>}
         {aviso && <span role="status">{aviso}</span>}
         <button className="pri" onClick={guardar}>Guardar</button>
