@@ -103,9 +103,18 @@ export default function Deudas({ datos, tab, abrir }: PropsPantalla) {
             )
           })}
           {plan.pagable ? (
-            <div className="nota">
-              Quedas libre en <b>{duracion(plan.meses)}</b> ({nombreMes(sumarMeses(mes, plan.meses)).toLowerCase()}). Pagarás cerca de {pesos(plan.intereses)} en intereses.
-              {extra > 0 && sinExtra.pagable && <> Te ahorras {pesos(sinExtra.intereses - plan.intereses)} en intereses.</>}
+            <div className="nota" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div>
+                <b>🎉 ¿Cuándo terminas?</b><br />
+                En <b>{nombreMes(sumarMeses(mes, plan.meses)).toLowerCase()}</b> ya no debes nada. Faltan {duracion(plan.meses)}.
+              </div>
+              <div>
+                <b>💸 ¿Cuánto pagas en total?</b>
+                <div className="entre"><span>Lo que debes hoy</span><b>{pesos(total)}</b></div>
+                <div className="entre"><span>+ Intereses (aprox.)</span><b>{pesos(plan.intereses)}</b></div>
+                <div className="entre" style={{ borderTop: '1px solid var(--line)', marginTop: 4, paddingTop: 4 }}><span>= Total que pagas</span><b>{pesos(total + plan.intereses)}</b></div>
+              </div>
+              <div className="mut">Los intereses son lo que te cobran por prestarte plata.{extra > 0 && sinExtra.pagable && <> Por pagar más cada mes te ahorras <b>{pesos(sinExtra.intereses - plan.intereses)}</b>.</>}</div>
             </div>
           ) : <span className="error">Con esas cuotas las deudas no se terminan de pagar. Paga un poco más al mes.</span>}
         </Card>
