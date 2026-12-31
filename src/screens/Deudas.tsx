@@ -78,10 +78,18 @@ export default function Deudas({ datos, tab, abrir }: PropsPantalla) {
               ['avalancha', '🔥 La más cara (la de más interés)', 'Pagas menos plata en total.']
             ]}
           />
+          <h2>🟣 Prueba: ¿y si pago más?</h2>
+          <span>Mueve la bolita con el dedo. <b>No paga nada</b>, es solo para probar.</span>
           <label>
-            <span>¿Puedes pagar un poco más al mes? <b>{pesos(extra)}</b></span>
+            <span>Plata extra cada mes: <b>{pesos(extra)}</b></span>
             <input type="range" min={0} max={1_000_000} step={25_000} value={extra} onChange={(e) => setExtra(Number(e.target.value))} />
+            <span className="entre mut"><small>⬅️ Menos plata</small><small>Más plata ➡️</small></span>
           </label>
+          {plan.pagable && (
+            <div className="nota" aria-live="polite">
+              {extra === 0 ? <>Sin plata extra terminas en <b>{duracion(plan.meses)}</b>.</> : <>Con <b>{pesos(extra)}</b> más cada mes terminas en <b>{duracion(plan.meses)}</b>.{sinExtra.pagable && <> Sin eso serían {duracion(sinExtra.meses)}.</>}</>}
+            </div>
+          )}
         </Card>
         <Card titulo={metodo === 'bola' ? 'Así crece tu bola de nieve' : 'Así vas saliendo'}>
           <span className="mut">{metodo === 'bola' ? 'Como una bola de nieve: empieza pequeña y crece al rodar.' : 'Primero atacas la que más intereses te cobra.'} Las demás siguen con su cuota.</span>
@@ -97,7 +105,7 @@ export default function Deudas({ datos, tab, abrir }: PropsPantalla) {
           {plan.pagable ? (
             <div className="nota">
               Quedas libre en <b>{duracion(plan.meses)}</b> ({nombreMes(sumarMeses(mes, plan.meses)).toLowerCase()}). Pagarás cerca de {pesos(plan.intereses)} en intereses.
-              {extra > 0 && sinExtra.pagable && <> Con ese extra ahorras {pesos(sinExtra.intereses - plan.intereses)} y {duracion(sinExtra.meses - plan.meses)}.</>}
+              {extra > 0 && sinExtra.pagable && <> Te ahorras {pesos(sinExtra.intereses - plan.intereses)} en intereses.</>}
             </div>
           ) : <span className="error">Con esas cuotas las deudas no se terminan de pagar. Paga un poco más al mes.</span>}
         </Card>
