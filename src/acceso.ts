@@ -51,7 +51,7 @@ export async function pedirAcceso(id: number): Promise<Estado> {
 
 // Huella del correo del dueño: solo ese correo se consulta en internet, y el correo no queda en el código.
 const HUELLA_DUENO = 'd0b0be0fec6e4e7fd50115be5f27cbba8d69ec7904f1686cf8c1788334348ff8'
-async function esCorreoDueno(correo: string) {
+export async function esCorreoDueno(correo: string) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(correo.toLowerCase()))
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('') === HUELLA_DUENO
 }

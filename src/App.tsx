@@ -5,7 +5,7 @@ import { isoLocal } from './calc'
 import { Icono, Modal, type Dialogo, type NombreIcono } from './ui'
 import Login, { PALETAS } from './Login'
 import { Puerta } from './Acceso'
-import { olvidarPase } from './acceso'
+import { esCorreoDueno, olvidarPase } from './acceso'
 import Inicio from './screens/Inicio'
 import Movimientos from './screens/Movimientos'
 import Deudas from './screens/Deudas'
@@ -104,6 +104,13 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
   }, [id])
 
   useEffect(() => { if (datos && !datos.perfil) salir() }, [datos, salir])
+
+  // El perfil con el correo del dueño muestra "Aprobar personas"; para ver la lista el servidor pide su contraseña.
+  const nombre = datos?.perfil?.nombre
+  const esDueno = datos?.perfil?.dueno
+  useEffect(() => {
+    if (nombre && !esDueno) esCorreoDueno(nombre).then((si) => { if (si) db.perfiles.update(id, { dueno: true }) }).catch(console.error)
+  }, [id, nombre, esDueno])
 
   if (!datos?.perfil) return null
   const ir = (s: Seccion, t = 0) => {
