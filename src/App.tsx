@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { anotarFijos, db } from './db'
+import { anotarFijos, completarDeudas, db } from './db'
 import { isoLocal } from './calc'
 import { Icono, Modal, type Dialogo, type NombreIcono } from './ui'
 import Login, { PALETAS } from './Login'
@@ -104,6 +104,9 @@ function Panel({ id, paleta, setPaleta, salir }: { id: number; paleta: string; s
   }, [id])
 
   useEffect(() => { if (datos && !datos.perfil) salir() }, [datos, salir])
+
+  const sinFechas = datos?.deudas.some((d) => !d.inicio)
+  useEffect(() => { if (sinFechas) completarDeudas(id).catch(console.error) }, [id, sinFechas])
 
   // El perfil con el correo del dueño muestra "Aprobar personas"; para ver la lista el servidor pide su contraseña.
   const nombre = datos?.perfil?.nombre

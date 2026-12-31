@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { duracion, fechaDelMes, mesesParaMeta, mesesPendientes, nivelEndeudamiento, ordenarDeudas, pesos, resumenMes, simularPlan, sumarMeses, crearPlan, avancePlan } from './calc'
+import { duracion, fechaDelMes, mesesParaMeta, mesesPendientes, nivelEndeudamiento, ordenarDeudas, pesos, resumenMes, simularPlan, sumarMeses, crearPlan, avancePlan , avisoDeuda, cuotasDeuda, primeraFecha } from './calc'
 
 const d = (nombre: string, saldo: number, cuota: number, tasa = 0) => ({ nombre, saldo, cuota, tasa })
 
@@ -66,5 +66,24 @@ describe('plan de cuotas', () => {
   it('la última cuota es solo lo que falta', () => {
     const p = crearPlan(1000, 0, 3, 'dia')
     expect(avancePlan(p, 1000, 800)).toEqual({ total: 3, hechas: 2, siguiente: 200 })
+  })
+})
+
+describe('cuotas de deudas', () => {
+  const d = { saldo: 1_000_000, total: 1_000_000, cuota: 50_000, inicio: '2027-01-10' }
+  it('arma las cuotas con fecha completa', () => {
+    const c = cuotasDeuda(d)
+    expect(c).toHaveLength(20)
+    expect([c[0].fecha, c[19].fecha]).toEqual(['2027-01-10', '2028-08-10'])
+  })
+  it('avisa 5 días antes, el día y después hasta que se pague', () => {
+    expect(avisoDeuda(d, '2027-01-04')).toBeNull()
+    expect(avisoDeuda(d, '2027-01-05')?.texto).toBe('Faltan 5 días para pagar')
+    expect(avisoDeuda(d, '2027-01-10')?.texto).toBe('Hoy debes pagar')
+    expect(avisoDeuda(d, '2027-02-13')).toMatchObject({ atrasada: true, monto: 100_000 })
+    expect(avisoDeuda({ ...d, saldo: 950_000 }, '2027-01-12')).toBeNull()
+  })
+  it('a una deuda antigua le pone la próxima fecha sin atrasarla', () => {
+    expect(primeraFecha(10, '2026-12-31', false)).toBe('2027-01-10')
   })
 })

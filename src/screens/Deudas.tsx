@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { PropsPantalla } from '../App'
 import { db, pagarDeuda, type Deuda } from '../db'
-import { duracion, mesDe, nivelEndeudamiento, nombreMes, ordenarDeudas, pesos, resumenMes, simularPlan, sumarMeses, type Metodo } from '../calc'
-import { Acciones, Barra, Card, Fila, Tarjetas } from '../ui'
+import { cuotasDeuda, duracion, enlaceCalendario, fechaLarga, mesDe, nivelEndeudamiento, nombreMes, ordenarDeudas, pesos, primeraFecha, resumenMes, simularPlan, sumarMeses, type DeudaPlan, type Metodo } from '../calc'
+import { Acciones, Barra, Card, Tarjetas, type Dialogo } from '../ui'
 
 export default function Deudas({ datos, tab, abrir }: PropsPantalla) {
   const { deudas, movimientos, hoy } = datos
@@ -14,36 +14,39 @@ export default function Deudas({ datos, tab, abrir }: PropsPantalla) {
   const total = activas.reduce((s, d) => s + d.saldo, 0)
   const cuotas = activas.reduce((s, d) => s + d.cuota, 0)
 
-  const formDeuda = (d?: Deuda) => abrir({
-    titulo: d ? 'Editar deuda' : 'Nueva deuda',
-    campos: [
-      { id: 'nombre', nombre: '¿A quién o qué debes?', valor: d?.nombre },
-      { id: 'saldo', nombre: '¿Cuánto debes hoy?', tipo: 'monto', valor: d?.saldo },
-      { id: 'cuota', nombre: '¿Cuánto pagas cada mes?', tipo: 'monto', valor: d?.cuota },
-      { id: 'tasa', nombre: 'Interés al año % (está en tu extracto; si no sabes, pon 0)', tipo: 'numero', valor: d?.tasa ?? '0' },
-      { id: 'dia', nombre: '¿Qué día pagas? (1 a 31)', tipo: 'numero', valor: d?.dia }
-    ],
-    resumen: (v) => `¿Guardar ${v.nombre}: debes ${pesos(Number(v.saldo))}, cuota ${pesos(Number(v.cuota))}?`,
-    confirmar: async (v) => {
-      const dia = Number(v.dia)
-      const tasa = Number(v.tasa)
-      if (!Number.isInteger(dia) || dia < 1 || dia > 31) throw new Error('El día debe estar entre 1 y 31.')
-      if (!(tasa >= 0 && tasa < 200)) throw new Error('Revisa el interés anual.')
-      const nueva = { perfil, nombre: v.nombre.trim(), saldo: Number(v.saldo), cuota: Number(v.cuota), tasa, dia }
-      if (d) await db.deudas.update(d.id!, nueva)
-      else await db.deudas.add(nueva)
-    }
-  })
+  const planDe = (v: Record<string, string>) => {
+    const saldo = Number(v.saldo), cuota = Number(v.cuota)
+    if (!saldo || !cuota || !v.inicio) return ''
+    const c = cuotasDeuda({ saldo, cuota, total: saldo, inicio: v.inicio })
+    return `Son ${c.length} ${c.length === 1 ? 'cuota' : 'cuotas'}. Terminas el ${fechaLarga(c[c.length - 1].fecha)}.${Number(v.tasa) > 0 ? ' Con intereses pueden ser más.' : ''}`
+  }
 
-  const pagar = (d: Deuda) => abrir({
-    titulo: `Pagar ${d.nombre}`,
-    campos: [
-      { id: 'monto', nombre: 'Monto pagado', tipo: 'monto', valor: Math.min(d.cuota, d.saldo) },
-      { id: 'fecha', nombre: 'Fecha', tipo: 'fecha', valor: hoy }
-    ],
-    resumen: (v) => `¿Registrar pago de ${pesos(Math.min(Number(v.monto), d.saldo))}? El saldo bajará y se anotará como gasto.`,
-    confirmar: (v) => pagarDeuda(d, Number(v.monto), v.fecha)
-  })
+  const formDeuda = (d?: Deuda) => {
+    const siguiente = d?.inicio ? cuotasDeuda(d as DeudaPlan).find((c) => !c.pagada)?.fecha : undefined
+    abrir({
+      titulo: d ? 'Editar deuda' : 'Nueva deuda',
+      campos: [
+        { id: 'nombre', nombre: '¿Qué debes?', valor: d?.nombre },
+        { id: 'saldo', nombre: d ? '¿Cuánto te falta pagar?' : '¿Cuánto debes en total?', tipo: 'monto', valor: d?.saldo },
+        { id: 'cuota', nombre: '¿Cuánto puedes dar cada mes?', tipo: 'monto', valor: d?.cuota },
+        { id: 'inicio', nombre: d ? '¿Cuándo es tu próximo pago?' : '¿Cuándo es el primer pago?', tipo: 'fecha', valor: siguiente ?? primeraFecha(Number(hoy.slice(8)), hoy, true) },
+        { id: 'tasa', nombre: 'Interés al año % (si no sabes, deja 0)', tipo: 'numero', valor: d?.tasa ?? '0' }
+      ],
+      vista: planDe,
+      resumen: (v) => `¿Guardar ${v.nombre}? Debes ${pesos(Number(v.saldo))} y das ${pesos(Number(v.cuota))} cada mes. ${planDe(v)}`,
+      confirmar: async (v) => {
+        const tasa = Number(v.tasa)
+        const saldo = Number(v.saldo), cuota = Number(v.cuota)
+        if (!(tasa >= 0 && tasa < 200)) throw new Error('Revisa el interés anual.')
+        if (Math.ceil(saldo / cuota) > 600) throw new Error('Con esa cuota serían demasiados años. Sube la cuota.')
+        // Si no cambian plata ni fecha, se conservan las cuotas ya marcadas.
+        const igual = d?.inicio && saldo === d.saldo && cuota === d.cuota && v.inicio === siguiente
+        const nueva = { perfil, nombre: v.nombre.trim(), saldo, cuota, tasa, ...(igual ? {} : { total: saldo, inicio: v.inicio, dia: Number(v.inicio.slice(8)) }) }
+        if (d) await db.deudas.update(d.id!, nueva)
+        else await db.deudas.add(nueva as Deuda)
+      }
+    })
+  }
 
   if (tab === 2) {
     const ingresos = resumenMes(movimientos, mes).ingresos || resumenMes(movimientos, sumarMeses(mes, -1)).ingresos
@@ -128,16 +131,67 @@ export default function Deudas({ datos, tab, abrir }: PropsPantalla) {
         <div className="display grande">{pesos(total)}</div>
         <span>Cada mes pagas {pesos(cuotas)}</span>
       </Card>
-      <Card titulo="Mis deudas" clase="ancho" ayuda="El interés no se suma solo: cuando llegue tu extracto, edita el saldo para que coincida.">
-        {ordenarDeudas(deudas, 'bola').map((d) => (
-          <Fila key={d.id} titulo={d.nombre} detalle={`Pagas ${pesos(d.cuota)} el día ${d.dia} · interés ${d.tasa}% al año`} valor={pesos(d.saldo)}>
-            {d.saldo > 0 ? <button className="sec" onClick={() => pagar(d)}>Pagar</button> : <span>✓ Pagada</span>}
-            <Acciones nombre={d.nombre} editar={() => formDeuda(d)} borrar={() => abrir({ titulo: 'Eliminar', resumen: () => `¿Eliminar la deuda "${d.nombre}"? Los pagos anotados se conservan.`, confirmar: () => db.deudas.delete(d.id!) })} />
-          </Fila>
-        ))}
+      {ordenarDeudas(deudas, 'bola').map((d) => (
+        <DeudaCuotas
+          key={d.id}
+          d={d}
+          hoy={hoy}
+          pagar={(monto) => abrir(dialogoPago(d, monto, hoy))}
+          editar={() => formDeuda(d)}
+          borrar={() => abrir({ titulo: 'Eliminar', resumen: () => `¿Eliminar la deuda "${d.nombre}"? Los pagos anotados se conservan.`, confirmar: () => db.deudas.delete(d.id!) })}
+        />
+      ))}
+      <Card titulo={deudas.length ? undefined : 'Mis deudas'} clase="ancho" ayuda="Te avisamos desde 5 días antes de cada cuota, cada vez que abres la app. El aviso se quita solo cuando pagas. El interés no se suma solo: cuando llegue tu extracto, edita lo que te falta.">
         {!deudas.length && <span className="mut">No has agregado deudas.</span>}
         <button className="pri" onClick={() => formDeuda()}>+ Nueva deuda</button>
       </Card>
     </>
+  )
+}
+
+export const dialogoPago = (d: Deuda, monto: number, hoy: string): Dialogo => ({
+  titulo: `Pagar ${d.nombre}`,
+  campos: [
+    { id: 'monto', nombre: '¿Cuánto pagaste?', tipo: 'monto', valor: Math.min(monto, d.saldo) },
+    { id: 'fecha', nombre: 'Fecha', tipo: 'fecha', valor: hoy }
+  ],
+  resumen: (v) => `¿Registrar pago de ${pesos(Math.min(Number(v.monto), d.saldo))}? Lo que debes bajará y se anotará como gasto.`,
+  confirmar: (v) => pagarDeuda(d, Number(v.monto), v.fecha)
+})
+
+function DeudaCuotas({ d, hoy, pagar, editar, borrar }: { d: Deuda; hoy: string; pagar: (monto: number) => void; editar: () => void; borrar: () => void }) {
+  const [todas, setTodas] = useState(false)
+  // Mientras se le ponen fechas a una deuda antigua, todavía no hay cuotas que mostrar.
+  const cuotas = d.inicio ? cuotasDeuda(d as DeudaPlan) : []
+  const hechas = cuotas.filter((c) => c.pagada).length
+  const siguiente = cuotas.find((c) => !c.pagada)
+  const desde = siguiente ? siguiente.numero - 1 : 0
+  const visibles = todas ? cuotas : cuotas.slice(desde, desde + 3)
+  const calendario = d.inicio && d.saldo > 0 ? enlaceCalendario(d.nombre, d as DeudaPlan) : ''
+  return (
+    <Card clase="ancho">
+      <div className="entre">
+        <h2>{d.nombre}</h2>
+        <span><Acciones nombre={d.nombre} editar={editar} borrar={borrar} /></span>
+      </div>
+      <Barra nombre={d.saldo > 0 ? `Has pagado ${hechas} de ${cuotas.length} cuotas` : '✓ Pagada toda'} valor={d.saldo > 0 ? `Faltan ${pesos(d.saldo)}` : ''} pct={cuotas.length ? (hechas / cuotas.length) * 100 : 0} color="var(--a2)" />
+      {d.saldo > 0 && visibles.map((c) => (
+        <div className="fila" key={c.numero}>
+          <div>
+            <b>Cuota {c.numero}</b>
+            <small>{fechaLarga(c.fecha)} · {pesos(c.monto)}</small>
+            {!c.pagada && c.fecha < hoy && <small className="error">Atrasada</small>}
+          </div>
+          {c.pagada ? <span>✓ Pagada</span> : c === siguiente ? <button className="pri" onClick={() => pagar(c.falta)}>Pagar</button> : <span className="mut">Falta</span>}
+        </div>
+      ))}
+      {d.saldo > 0 && cuotas.length > 3 && <button className="ayuda" aria-expanded={todas} onClick={() => setTodas(!todas)}>{todas ? 'Ver menos −' : `Ver las ${cuotas.length} cuotas +`}</button>}
+      {calendario && (
+        <>
+          <a className="sec enlace" href={calendario} target="_blank" rel="noreferrer">🔔 Recordármelo en mi calendario</a>
+          <small className="mut">Se abre Google Calendar. Ahí agrega la notificación "5 días antes" y toca Guardar.</small>
+        </>
+      )}
+    </Card>
   )
 }

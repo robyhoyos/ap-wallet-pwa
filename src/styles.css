@@ -100,6 +100,10 @@ legend { padding: 0 0 8px; font-weight: 700 }
 .paso { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45 }
 .paso i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--pri); color: var(--on); font-style: normal; font-weight: 700; display: flex; align-items: center; justify-content: center }
 .nota { line-height: 1.45 }
+.aviso { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 16px; padding: 12px 14px; background: color-mix(in srgb, var(--a3) 20%, var(--card)); border: 1px solid var(--a3); line-height: 1.45; flex: none }
+.aviso.mal { background: color-mix(in srgb, var(--mal) 20%, var(--card)); border-color: var(--mal) }
+.aviso button { flex: none; min-height: 42px; border-radius: 12px }
+.enlace { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 12px; color: inherit; text-decoration: none }
 .velo { position: fixed; inset: 0; z-index: 8; background: rgba(5,6,15,.6); display: flex; align-items: center; justify-content: center; padding: 20px }
 .velo .card { width: 100%; max-width: 360px; max-height: 100%; overflow-y: auto }
 .cortina { display: none }

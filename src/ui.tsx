@@ -97,6 +97,8 @@ export type Valores = Record<string, string>
 export interface Dialogo {
   titulo: string
   campos?: Campo[]
+  /** Adelanto que se ve mientras se llena. */
+  vista?: (v: Valores) => string
   /** Texto de la confirmación. */
   resumen: (v: Valores) => string
   confirmar: (v: Valores) => unknown
@@ -163,6 +165,7 @@ export function Modal({ d, cerrar }: { d: Dialogo; cerrar: () => void }) {
                 {c.tipo === 'monto' && v[c.id] && <small className="mut">{pesos(Number(v[c.id]))}</small>}
               </label>
             ))}
+            {d.vista?.(v) && <div className="nota" aria-live="polite">{d.vista(v)}</div>}
             <button className="pri" type="submit">Guardar</button>
           </>
         ) : (

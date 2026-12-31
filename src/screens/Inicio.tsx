@@ -1,7 +1,8 @@
 import type { PropsPantalla } from '../App'
 import { cargarEjemplo } from '../db'
-import { fechaDelMes, mesDe, nivelEndeudamiento, nombreMes, pesos, porcentaje, resumenMes, sumarMeses } from '../calc'
+import { avisoDeuda, cuotasDeuda, fechaDelMes, mesDe, nivelEndeudamiento, nombreMes, pesos, porcentaje, resumenMes, sumarMeses, type DeudaPlan } from '../calc'
 import { Barra, Card, Fila } from '../ui'
+import { dialogoPago } from './Deudas'
 
 export default function Inicio({ datos, tab, abrir, ir }: PropsPantalla) {
   const { movimientos, fijos, deudas, metas, hoy } = datos
@@ -10,25 +11,39 @@ export default function Inicio({ datos, tab, abrir, ir }: PropsPantalla) {
 
   const proximos = [
     ...fijos.filter((f) => f.tipo === 'gasto').map((f) => ({ nombre: f.desc, dia: f.dia, monto: f.monto, ya: f.ultimo === mes })),
-    ...deudas.filter((d) => d.saldo > 0).map((d) => ({ nombre: d.nombre, dia: d.dia, monto: Math.min(d.cuota, d.saldo), ya: movimientos.some((m) => m.deudaId === d.id && mesDe(m.fecha) === mes) }))
   ]
     .filter((p) => !p.ya)
-    .map((p) => ({ ...p, fecha: fechaDelMes(mes, p.dia) }))
+    .map((p) => ({ nombre: p.nombre, monto: p.monto, fecha: fechaDelMes(mes, p.dia), deuda: false }))
+    .concat(deudas.filter((d) => d.saldo > 0 && d.inicio).flatMap((d) => cuotasDeuda(d as DeudaPlan).filter((c) => !c.pagada).slice(0, 1).map((c) => ({ nombre: d.nombre, monto: c.falta, fecha: c.fecha, deuda: true }))))
     .sort((a, b) => a.fecha.localeCompare(b.fecha))
   const dias = (f: string) => Math.round((Date.parse(f) - Date.parse(hoy)) / 86_400_000)
   const cuando = (f: string) => { const n = dias(f); return n < 0 ? `Sin registrar · venció el ${Number(f.slice(8))}` : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días` }
 
+  const avisos = deudas.filter((d) => d.inicio).flatMap((d) => {
+    const a = avisoDeuda(d as DeudaPlan, hoy)
+    return a ? [{ d, ...a }] : []
+  }).sort((a, b) => Number(b.atrasada) - Number(a.atrasada))
+  const banners = avisos.map((a) => (
+    <div key={a.d.id} className={`aviso ancho ${a.atrasada ? 'mal' : ''}`} role="alert">
+      <span>{a.atrasada ? '🚨' : '🔔'} <b>{a.texto}</b><br />{a.d.nombre}: {pesos(a.monto)}</span>
+      <button className="sec" onClick={() => abrir(dialogoPago(a.d, a.monto, hoy))}>Pagar</button>
+    </div>
+  ))
+
   if (tab === 1) {
     const emergencia = metas.find((m) => m.tipo === 'emergencia')
     const alertas = [
-      ...proximos.filter((p) => dias(p.fecha) <= 5).map((p) => ({ t: p.nombre, s: cuando(p.fecha), v: pesos(p.monto) })),
+      ...proximos.filter((p) => !p.deuda && dias(p.fecha) <= 5).map((p) => ({ t: p.nombre, s: cuando(p.fecha), v: pesos(p.monto) })),
       ...(r.ingresos && r.disponible < 0 ? [{ t: 'Gastaste más de lo que ingresó', s: nombreMes(mes), v: pesos(r.disponible) }] : []),
       ...(emergencia && porcentaje(emergencia.ahorrado, emergencia.objetivo) < 50 ? [{ t: 'Ahorro para imprevistos bajo', s: 'Menos de la mitad de la meta', v: `${porcentaje(emergencia.ahorrado, emergencia.objetivo)}%` }] : [])
     ]
     return (
-      <Card titulo="Para revisar" clase="ancho">
-        {alertas.length ? alertas.map((a, i) => <Fila key={i} titulo={a.t} detalle={a.s} valor={a.v} />) : <span className="mut">Todo al día. No hay alertas.</span>}
-      </Card>
+      <>
+        {banners}
+        <Card titulo="Para revisar" clase="ancho">
+          {alertas.length ? alertas.map((a, i) => <Fila key={i} titulo={a.t} detalle={a.s} valor={a.v} />) : <span className="mut">{avisos.length ? 'No hay más alertas.' : 'Todo al día. No hay alertas.'}</span>}
+        </Card>
+      </>
     )
   }
 
@@ -45,6 +60,7 @@ export default function Inicio({ datos, tab, abrir, ir }: PropsPantalla) {
 
   return (
     <>
+      {banners}
       <Card titulo={`${r.ingresos ? 'Te queda para' : 'Has gastado en'} ${nombreMes(mes).toLowerCase()}`} clase="hero ancho">
         <div className="display grande">{pesos(r.ingresos ? r.disponible : r.gastado)}</div>
         <span>{r.ingresos ? <>Entró {pesos(r.ingresos)} · Salió {pesos(r.gastado)}</> : 'Si anotas lo que te entra, te digo cuánto te queda.'}</span>

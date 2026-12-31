@@ -1,10 +1,10 @@
 import Dexie, { type Table } from 'dexie'
-import { type Clase, fechaDelMes, isoLocal, mesDe, mesesPendientes, sumarMeses, type Plan } from './calc'
+import { type Clase, fechaDelMes, isoLocal, mesDe, mesesPendientes, primeraFecha, sumarMeses, type Plan } from './calc'
 
 export interface Perfil { id?: number; nombre: string; sal: string; pin: string; paleta: string; llave?: string; acceso?: 'pendiente' | 'aprobado' | 'rechazado'; dueno?: boolean }
 export interface Mov { id?: number; perfil: number; tipo: 'gasto' | 'ingreso'; desc: string; monto: number; fecha: string; clase: Clase; deudaId?: number; metaId?: number }
 export interface Fijo { id?: number; perfil: number; tipo: 'gasto' | 'ingreso'; desc: string; monto: number; dia: number; clase: Clase; desde: string; ultimo?: string }
-export interface Deuda { id?: number; perfil: number; nombre: string; saldo: number; cuota: number; tasa: number; dia: number }
+export interface Deuda { id?: number; perfil: number; nombre: string; saldo: number; cuota: number; tasa: number; dia: number; inicio?: string; total?: number }
 export interface Meta { id?: number; perfil: number; tipo: 'vivienda' | 'carro' | 'moto' | 'lote' | 'estudio' | 'viaje' | 'emergencia' | 'otra'; nombre: string; objetivo: number; ahorrado: number; aporte?: number; plan?: Plan }
 export interface Compromiso { id?: number; perfil: number; texto: string; quien: string; hecho: boolean }
 export interface Cita { id?: number; perfil: number; fecha: string; lugar: string; tema: string }
@@ -63,6 +63,18 @@ export async function anotarFijos(perfil: number, hoy = isoLocal(new Date())) {
         meses.map((m) => ({ perfil, tipo: f.tipo, desc: f.desc, monto: f.monto, clase: f.clase, fecha: fechaDelMes(m, f.dia) }))
       )
       await db.fijos.update(f.id!, { ultimo: meses[meses.length - 1] })
+    }
+  })
+}
+
+/** Las deudas anotadas antes no tenían fechas: se les pone desde la próxima, sin marcarlas atrasadas. */
+export async function completarDeudas(perfil: number, hoy = isoLocal(new Date())) {
+  await db.transaction('rw', db.deudas, db.movimientos, async () => {
+    const movs = await db.movimientos.where({ perfil }).toArray()
+    for (const d of await db.deudas.where({ perfil }).toArray()) {
+      if (d.inicio) continue
+      const yaPago = movs.some((m) => m.deudaId === d.id && mesDe(m.fecha) === mesDe(hoy))
+      await db.deudas.update(d.id!, { inicio: primeraFecha(d.dia, hoy, yaPago), total: d.saldo })
     }
   })
 }

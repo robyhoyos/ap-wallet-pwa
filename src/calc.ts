@@ -137,3 +137,66 @@ export function avancePlan(p: Plan, objetivo: number, ahorrado: number) {
   const siguiente = completa ? 0 : Math.min(objetivo - ahorrado, p.valor * (hechas + 1) - puesto)
   return { total, hechas, siguiente }
 }
+
+export interface DeudaPlan { saldo: number; cuota: number; inicio: string; total: number }
+export const DIAS_AVISO = 5
+export const fechaLarga = (f: string) => {
+  const [a, m, d] = f.split('-').map(Number)
+  return new Date(a, m - 1, d).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+export const diasEntre = (desde: string, hasta: string) => Math.round((Date.parse(hasta) - Date.parse(desde)) / 86_400_000)
+
+/** Próxima fecha con ese día del mes; si ya se pagó este mes, pasa al siguiente. */
+export function primeraFecha(dia: number, hoy: string, yaPago: boolean) {
+  const mes = mesDe(hoy)
+  const este = fechaDelMes(mes, dia)
+  return !yaPago && este >= hoy ? este : fechaDelMes(sumarMeses(mes, 1), dia)
+}
+
+/** Las cuotas salen de lo que ya se pagó: borrar un pago las desmarca solas. */
+export function cuotasDeuda(d: DeudaPlan) {
+  const total = Math.max(d.total, d.saldo)
+  const pagado = total - d.saldo
+  const dia = Number(d.inicio.slice(8))
+  const n = d.cuota > 0 ? Math.min(600, Math.ceil(total / d.cuota)) : 0
+  return Array.from({ length: n }, (_, i) => {
+    const monto = i === n - 1 ? total - d.cuota * i : d.cuota
+    const falta = Math.max(0, Math.min(monto, d.cuota * i + monto - pagado))
+    return { numero: i + 1, fecha: fechaDelMes(sumarMeses(mesDe(d.inicio), i), dia), monto, falta, pagada: falta === 0 }
+  })
+}
+
+/** Aviso desde 5 días antes; si se pasa la fecha, sigue hasta que se pague. */
+export function avisoDeuda(d: DeudaPlan, hoy: string) {
+  if (d.saldo <= 0) return null
+  const pendientes = cuotasDeuda(d).filter((c) => !c.pagada)
+  const c = pendientes[0]
+  if (!c) return null
+  const dias = diasEntre(hoy, c.fecha)
+  if (dias > DIAS_AVISO) return null
+  const plural = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`
+  if (dias < 0) {
+    const atrasadas = pendientes.filter((x) => x.fecha < hoy)
+    const monto = atrasadas.reduce((s, x) => s + x.falta, 0)
+    return { atrasada: true, monto, texto: `Estás atrasado ${plural(-dias)}${atrasadas.length > 1 ? ` (${atrasadas.length} cuotas)` : ''}` }
+  }
+  return { atrasada: false, monto: c.falta, texto: dias === 0 ? 'Hoy debes pagar' : `${dias === 1 ? 'Falta 1 día' : `Faltan ${dias} días`} para pagar` }
+}
+
+/** Enlace para crear el recordatorio mensual en Google Calendar. */
+export function enlaceCalendario(nombre: string, d: DeudaPlan) {
+  const pendientes = cuotasDeuda(d).filter((c) => !c.pagada)
+  const c = pendientes[0]
+  if (!c) return ''
+  const dia = (f: string) => f.replace(/-/g, '')
+  const [a, m, x] = c.fecha.split('-').map(Number)
+  const fin = isoLocal(new Date(a, m - 1, x + 1))
+  const fijo = Number(d.inicio.slice(8)) > 28 ? ';BYMONTHDAY=-1' : ''
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `Pagar ${nombre}: ${pesos(d.cuota)}`,
+    dates: `${dia(c.fecha)}/${dia(fin)}`,
+    recur: `RRULE:FREQ=MONTHLY;COUNT=${pendientes.length}${fijo}`,
+    details: 'Cuota anotada en AP Wallet'
+  })
+}
